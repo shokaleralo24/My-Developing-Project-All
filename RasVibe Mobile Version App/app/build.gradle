@@ -1,0 +1,100 @@
+plugins {
+    id 'com.android.application'
+    id 'com.google.gms.google-services'
+}
+
+// Every CI build gets a higher version code, so Android installs it as an update
+def ciRunNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer
+
+android {
+    namespace 'com.rasvibe'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.rasvibe'
+        minSdk 23
+        targetSdk 35
+        versionCode ciRunNumber
+        versionName "2.0.1"
+
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a"
+        }
+    }
+
+    // Stable signing key (from GitHub Secrets). Android only updates an app when the
+    // new build is signed with the same key as the installed one.
+    signingConfigs {
+        shared {
+            if (System.getenv("RAS_KEYSTORE_PATH")) {
+                storeFile file(System.getenv("RAS_KEYSTORE_PATH"))
+                storePassword System.getenv("RAS_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("RAS_KEY_ALIAS")
+                keyPassword System.getenv("RAS_KEY_PASSWORD")
+                v1SigningEnabled true
+                v2SigningEnabled true
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            if (System.getenv("RAS_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.shared
+            }
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (System.getenv("RAS_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.shared
+            } else {
+                signingConfig signingConfigs.debug
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    def media3_version = '1.11.1'
+
+    // AndroidX AppCompat
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+
+    // Material Design
+    implementation 'com.google.android.material:material:1.13.0'
+
+    // Media3 ExoPlayer
+    implementation "androidx.media3:media3-exoplayer:"
+
+    // MPEG-DASH (MPD)
+    implementation "androidx.media3:media3-exoplayer-dash:"
+
+    // HLS (M3U8)
+    implementation "androidx.media3:media3-exoplayer-hls:"
+
+    // Player UI
+    implementation "androidx.media3:media3-ui:"
+
+    // Video effects (video-only brightness)
+    implementation "androidx.media3:media3-effect:"
+
+    // Custom HTTP Headers / OkHttp
+    implementation "androidx.media3:media3-datasource-okhttp:"
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+
+    // FFmpeg Audio Decoder
+    implementation "androidx.media3:media3-decoder-ffmpeg:"
+
+    implementation "androidx.media3:media3-database:"
+
+    // Firebase Cloud Messaging & BOM
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-messaging'
+}
