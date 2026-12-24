@@ -1,0 +1,27 @@
+
+pluginManagement {
+    includeBuild('media/build-logic-settings')
+
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id 'gradlebuild.media3-settings-logic'
+}
+
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'AppbuildTest'
+
+include ':app'
+
+includeMedia3.execute(file('media'))
