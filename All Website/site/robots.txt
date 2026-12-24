@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rasvibe.xyz/sitemap.xml
+Sitemap: https://rasvibe.xyz/sitemap-movies.xml

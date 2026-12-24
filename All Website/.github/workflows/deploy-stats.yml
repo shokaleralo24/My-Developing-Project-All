@@ -1,0 +1,30 @@
+name: Deploy stats worker (stats.rasvibe.xyz)
+
+# stats/ ফোল্ডারের কিছু বদলালে নিজে থেকেই Cloudflare-এর "rasvibe-stats"-এ deploy হবে
+on:
+  push:
+    branches: [main]
+    paths: ["stats/**", ".github/workflows/deploy-stats.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-stats
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Deploy to Cloudflare Workers
+        working-directory: stats
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Secret CLOUDFLARE_API_TOKEN নেই"; exit 1; }
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::CLOUDFLARE_ACCOUNT_ID নেই"; exit 1; }
+          npx --yes wrangler@4 deploy --keep-vars

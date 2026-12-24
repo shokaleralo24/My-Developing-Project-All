@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ঢাকা - নারায়ণগঞ্জ ট্রেন সময়সূচি ও লাইভ ট্র্যাকিং</title>
+    <style>
+        :root {
+            --primary-color: #004d40;
+            --accent-color: #ff6f00;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #b2dfdb;
+            --progress-green: #2e7d32;
+        }
+
+        body {
+            font-family: 'SolaimanLipi', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 8px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 100%;
+            margin: 0 auto;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 2px;
+            font-size: 20px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .live-clock {
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+            background: #fff8e1;
+            padding: 4px;
+            border-radius: 4px;
+            border: 1px solid #ffe082;
+        }
+
+        .next-train-container {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .next-card {
+            flex: 1;
+            background: linear-gradient(135deg, #004d40, #00796b);
+            color: white;
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+        }
+
+        .next-card h3 {
+            margin: 0 0 3px 0;
+            font-size: 11px;
+            color: #ffeb3b;
+        }
+
+        .next-card .time-display {
+            font-size: 11px;
+            font-weight: bold;
+            line-height: 1.3;
+        }
+
+        .countdown-text {
+            font-size: 10px;
+            color: #ffcc80;
+            margin-top: 2px;
+        }
+
+        .schedule-card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            margin-bottom: 15px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .card-header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 8px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+            font-size: 10px;
+            table-layout: fixed;
+        }
+
+        th, td {
+            padding: 6px 2px;
+            border-bottom: 1px solid var(--border-color);
+            word-wrap: break-word;
+            overflow: hidden;
+        }
+
+        th {
+            background-color: #e0f2f1;
+            color: var(--primary-color);
+            font-weight: bold;
+            font-size: 10px;
+        }
+
+        tr:hover {
+            background-color: #f9fbfb;
+        }
+
+        .time-slot {
+            font-weight: bold;
+            color: var(--accent-color);
+            background-color: #fff8e1;
+            font-size: 10px;
+        }
+
+        .highlight-row {
+            background-color: #fffde7 !important;
+            font-weight: bold;
+            border: 2px solid #ffb300;
+        }
+
+        /* Train Progress Tracker Style */
+        .progress-card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+
+        .progress-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 4px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 5px;
+        }
+
+        .progress-subtitle {
+            font-size: 11px;
+            color: #d84315;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .station-progress-list {
+            position: relative;
+            padding-left: 24px;
+        }
+
+        .station-progress-list::before {
+            content: '';
+            position: absolute;
+            left: 9px;
+            top: 5px;
+            bottom: 5px;
+            width: 3px;
+            background-color: var(--progress-green);
+        }
+
+        .progress-item {
+            position: relative;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .progress-item::before {
+            content: '';
+            position: absolute;
+            left: -19px;
+            top: 4px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: white;
+            border: 3px solid var(--progress-green);
+        }
+
+        .progress-item.passed::before {
+            background-color: var(--progress-green);
+        }
+
+        .progress-item.current::before {
+            content: '🚂';
+            position: absolute;
+            left: -23px;
+            top: -2px;
+            width: auto;
+            height: auto;
+            background-color: transparent;
+            border: none;
+            box-shadow: none;
+            font-size: 14px;
+        }
+
+        .station-name {
+            font-weight: bold;
+        }
+
+        .station-status {
+            font-size: 11px;
+            color: #666;
+        }
+        
+        .progress-item.current .station-status {
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+    </style>
+<script id="ras-theme-engine">
+/* RasVibe Light/Dark/Custom theme engine v2 — follows the theme chosen in the RasVibe app (Custom = solid chosen color) */
+(function(){
+if(window.__rasTheme&&window.__rasTheme.v>=2)return;
+/* an older engine (from an old cached page) is switched off first */
+var OLD=window.__rasTheme;if(OLD){try{OLD.set(OLD.native||'dark','');}catch(e){}}
+var T=window.__rasTheme={v:2,native:null,mode:null,accent:null,accentHex:'',flip:false,solid:false,srcHue:null,base:null};
+var KEY='rasvibe_theme',AKEY='rasvibe_accent';
+var COLOR_RE=/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|\b(?:white|black)\b/gi;
+var PROP_RE=/color|background|border|outline|shadow|fill|stroke|^--/i;
+var FG_RE=/^(color|fill|stroke|caret-color|-webkit-text-fill-color|text-decoration-color)$/i;
+var ruleOrig=[],elOrig=[],observer=null;
+
+function wanted(){
+  try{if(window.RasThemeBridge&&RasThemeBridge.isLight){var l=RasThemeBridge.isLight();l=(l===true||l==='true');try{localStorage.setItem(KEY,l?'light':'dark');}catch(e){}return l?'light':'dark';}}catch(e){}
+  try{var s=localStorage.getItem(KEY);if(s==='light'||s==='dark')return s;}catch(e){}
+  return null;
+}
+function wantedAccent(){
+  try{if(window.RasThemeBridge&&RasThemeBridge.getAccent){var a=String(RasThemeBridge.getAccent()||'');try{localStorage.setItem(AKEY,a);}catch(e){}return a;}}catch(e){}
+  try{var s=localStorage.getItem(AKEY);if(s)return s;}catch(e){}
+  return '';
+}
+/* Solid custom theme: the chosen color IS the page background; every other color is rebuilt from it */
+function setAccent(hex){
+  hex=(hex||'').trim();T.accentHex=hex;T.accent=null;T.base=null;
+  if(!/^#[0-9a-fA-F]{6}$/.test(hex))return;
+  var c=parse(hex),h=toHsl(c[0],c[1],c[2]);T.accent=[h[0],h[1]];
+  var dark=lum(c)<0.42,as=h[1]<0.08?h[1]:Math.max(0.55,h[1]);
+  var al=dark?Math.min(0.86,Math.max(0.55,Math.max(h[2]+0.38,0.66))):Math.min(0.45,Math.max(0.14,Math.min(h[2]-0.38,0.36)));
+  T.base={rgb:[c[0],c[1],c[2],1],h:h[0],s:h[1],l:h[2],dark:dark,text:dark?[255,255,255,1]:[15,23,42,1],ah:h[0],as:as,al:al};
+}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function blend(a,b,t){return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,1];}
+function cRatio(a,b){var x=lum(a),y=lum(b);return(Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+function textOnC(bg){return lum(bg)<0.42?[255,255,255,1]:[15,23,42,1];}
+function solidMap(c,role){
+  var B=T.base,a=c[3],r=Math.round(c[0]),g=Math.round(c[1]),b=Math.round(c[2]);
+  if(r===0&&g===0&&b===0)return c; /* video black, shadows and scrims stay black */
+  var hsl=toHsl(r,g,b),h=hsl[0]*360,s=hsl[1],l=hsl[2],o;
+  var src=T.srcHue==null?200:T.srcHue,grey=(r===g&&g===b)||s<0.10;
+  var nearSrc=hueDist(h,src)<=35,blue=h>=180&&h<=250;
+  if(!grey&&s>=0.45&&l>=0.2&&l<=0.85&&(nearSrc||(h>=185&&h<=245))){
+    o=fromHsl(B.ah,B.as,clamp(B.al+(l-0.6)*0.35,0.08,0.92));return[o[0],o[1],o[2],a];
+  }
+  if(grey||(s<0.45&&(blue||nearSrc))){
+    var darkNative=T.native!=='light',layer;
+    if(role==='bg')layer='bg';else if(role==='fg')layer='fg';
+    else layer=darkNative?(l<=0.5?'bg':'fg'):(l>=0.5?'bg':'fg');
+    if(layer==='bg'){
+      var d=darkNative?(l<=0.5?l-0.06:0.35):(l>=0.5?0.98-l:0.35);
+      var dir=B.l<=0.72?1:-1;
+      o=fromHsl(B.h,B.s,clamp(B.l+dir*d*0.9,0.02,0.98));return[o[0],o[1],o[2],a];
+    }
+    var f=darkNative?clamp((1-l)/0.5,0,1):clamp(l/0.5,0,1);
+    o=blend(B.text,B.rgb,f*0.42);return[o[0],o[1],o[2],a];
+  }
+  /* status colors (red / green / yellow ...): keep the hue, make them readable on the chosen color */
+  if(a>=0.47&&cRatio(c,B.rgb)<2.2){
+    var nl=B.dark?Math.max(l,Math.min(0.85,B.l+0.42)):Math.min(l,Math.max(0.18,B.l-0.42));
+    o=fromHsl(hsl[0],s,nl);return[o[0],o[1],o[2],a];
+  }
+  return c;
+}
+function hueDist(a,b){var d=Math.abs(a-b)%360;return d>180?360-d:d;}
+/* Finds the page's own main accent hue (red is skipped: it is kept for LIVE / error badges) */
+function detectSrcHue(){
+  var buckets={},samples=[];
+  function add(v){if(!v)return;var m=v.match(COLOR_RE);if(!m)return;
+    for(var i=0;i<m.length;i++){var c=parse(m[i]);if(!c||c[3]<0.3)continue;
+      var h=toHsl(c[0],c[1],c[2]),hd=h[0]*360;
+      if(h[1]<0.45||h[2]<0.2||h[2]>0.85||hd>=340||hd<20)continue;
+      var k=Math.floor(hd/15);buckets[k]=(buckets[k]||0)+1;samples.push(hd);}}
+  function walk(rules){if(!rules)return;for(var i=0;i<rules.length;i++){var r=rules[i];
+    if(r.style)for(var k=0;k<r.style.length;k++){var p=r.style[k];if(PROP_RE.test(p))add(r.style.getPropertyValue(p));}
+    if(r.cssRules)walk(r.cssRules);}}
+  var ss=document.styleSheets;for(var i=0;i<ss.length;i++){try{walk(ss[i].cssRules);}catch(e){}}
+  if(document.body){var els=document.body.querySelectorAll('[style]');for(var j=0;j<els.length&&j<600;j++)add(els[j].getAttribute('style'));}
+  var best=-1,bc=0;for(var key in buckets){var n=buckets[key]+(buckets[+key-1]||0)*0.5+(buckets[+key+1]||0)*0.5;if(n>bc){bc=n;best=+key;}}
+  if(best<0)return 200;
+  var sx=0,sy=0;samples.forEach(function(hd){if(hueDist(hd,best*15+7.5)<=25){sx+=Math.cos(hd*Math.PI/180);sy+=Math.sin(hd*Math.PI/180);}});
+  var a=Math.atan2(sy,sx)*180/Math.PI;return a<0?a+360:a;
+}
+function parse(t){
+  t=t.toLowerCase();
+  if(t==='white')return[255,255,255,1];
+  if(t==='black')return[0,0,0,1];
+  if(t.charAt(0)==='#'){
+    var h=t.slice(1);
+    if(h.length===3||h.length===4)h=h.split('').map(function(c){return c+c;}).join('');
+    if(h.length!==6&&h.length!==8)return null;
+    var n=[parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16),h.length===8?parseInt(h.substr(6,2),16)/255:1];
+    return isNaN(n[0]+n[1]+n[2]+n[3])?null:n;
+  }
+  var m=t.match(/rgba?\(([^)]*)\)/);if(!m)return null;
+  var p=m[1].replace(/\//,',').split(/[\s,]+/).filter(Boolean);
+  if(p.length<3)return null;
+  function v(x,max){return x.indexOf('%')>0?parseFloat(x)*max/100:parseFloat(x);}
+  var a=p.length>3?v(p[3],1):1;
+  var r=[v(p[0],255),v(p[1],255),v(p[2],255),a];
+  return isNaN(r[0]+r[1]+r[2]+r[3])?null:r;
+}
+function toHsl(r,g,b){r/=255;g/=255;b/=255;var mx=Math.max(r,g,b),mn=Math.min(r,g,b),h=0,s=0,l=(mx+mn)/2;
+  if(mx!==mn){var d=mx-mn;s=l>0.5?d/(2-mx-mn):d/(mx+mn);
+    if(mx===r)h=(g-b)/d+(g<b?6:0);else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h/=6;}
+  return[h,s,l];}
+function fromHsl(h,s,l){function f(p,q,t){if(t<0)t+=1;if(t>1)t-=1;if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p;}
+  if(s===0)return[l*255,l*255,l*255];var q=l<0.5?l*(1+s):l+s-l*s,p=2*l-q;return[f(p,q,h+1/3)*255,f(p,q,h)*255,f(p,q,h-1/3)*255];}
+function lum(c){function ch(x){x/=255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4);}return 0.2126*ch(c[0])+0.7152*ch(c[1])+0.0722*ch(c[2]);}
+function mapC(c,role){
+  var a=c[3];if(a===0)return c;
+  var r=Math.round(c[0]),g=Math.round(c[1]),b=Math.round(c[2]);
+  if(r===0&&g===0&&b===0&&a<1)return c; /* shadows & dim layers stay dark */
+  if(T.base)return solidMap(c,role);
+  if(!T.flip)return c;
+  var hsl=toHsl(r,g,b),s=hsl[1],l=hsl[2],nl=l;
+  role=role||'any';
+  if(T.mode==='light'){ /* dark page -> light */
+    if(s>=0.45&&l>=0.30&&l<=0.72){if(role!=='bg'&&l>0.5)nl=Math.max(0.36,l-0.17);}
+    else if(role==='bg'){if(l<=0.5)nl=1-l*0.6;}
+    else if(role==='fg'){if(l>0.5)nl=Math.max(0.10,1.1-l);}
+    else nl=l<=0.5?1-l*0.6:Math.max(0.10,1.1-l);
+    nl=Math.min(0.98,nl);
+  }else{ /* light page -> dark */
+    if(s>=0.45&&l>=0.28&&l<=0.72){if(role!=='bg'&&l<0.5)nl=Math.min(0.62,l+0.14);}
+    else if(role==='bg'){if(l>0.5)nl=0.08+(1-l)*0.7;}
+    else if(role==='fg'){if(l<=0.5)nl=Math.min(0.95,0.95-l*0.7);}
+    else nl=l>0.5?0.08+(1-l)*0.7:Math.min(0.95,0.95-l*0.7);
+  }
+  if(nl===l)return c;
+  var o=fromHsl(hsl[0],s,Math.max(0,nl));
+  return[o[0],o[1],o[2],a];
+}
+function str(c){var r=Math.round(c[0]),g=Math.round(c[1]),b=Math.round(c[2]);return c[3]>=1?'rgb('+r+', '+g+', '+b+')':'rgba('+r+', '+g+', '+b+', '+(+c[3].toFixed(3))+')';}
+function mapVal(v,role){return v.replace(COLOR_RE,function(t){var c=parse(t);if(!c)return t;var m=mapC(c,role);return m===c?t:str(m);});}
+var VARS={};
+function resolveVars(v,depth){
+  if(!v||v.indexOf('var(')<0)return v;
+  depth=depth||0;if(depth>4)return v;
+  var out=v.replace(/var\(\s*(--[\w-]+)\s*(?:,([^()]*(?:\([^()]*\)[^()]*)*))?\)/g,function(m,n,fb){
+    var val=VARS[n];if(val===undefined&&fb!==undefined)val=fb;
+    return val===undefined?m:val.trim();});
+  return out!==v?resolveVars(out,depth+1):out;
+}
+function collectVars(rules){
+  if(!rules)return;
+  for(var i=0;i<rules.length;i++){var r=rules[i];
+    if(r.style&&!r.__ras&&r.selectorText&&/(:root|html|body)/i.test(r.selectorText)){
+      for(var k=0;k<r.style.length;k++){var p=r.style[k];if(p.indexOf('--')===0&&VARS[p]===undefined)VARS[p]=r.style.getPropertyValue(p);}
+    }
+    if(r.cssRules)collectVars(r.cssRules);
+  }
+}
+function roleOf(p){return p.indexOf('--')===0?'any':(FG_RE.test(p)?'fg':'bg');}
+var SHORT=['background','border','border-top','border-right','border-bottom','border-left','border-color','outline'];
+function firstColor(v){var m=(v||'').match(COLOR_RE);return m?parse(m[0]):null;}
+
+/* Transform one CSSStyleDeclaration; returns list of [prop,oldValue,priority] */
+function themeStyle(st){
+  var props=[],i,bg=null,changed=[];
+  for(i=0;i<st.length;i++){if(PROP_RE.test(st[i]))props.push(st[i]);}
+  for(i=0;i<SHORT.length;i++){var sv=st.getPropertyValue(SHORT[i]);if(sv&&sv.indexOf('var(')>=0)props.push(SHORT[i]);}
+  if(!props.length)return changed;
+  var bgv=resolveVars(st.getPropertyValue('background-color')||'');
+  var bgi=resolveVars(st.getPropertyValue('background-image')||'');
+  var bgs=resolveVars(st.getPropertyValue('background')||'');
+  bg=firstColor(bgv)||(bgi.indexOf('gradient')>=0?firstColor(bgi):null)||firstColor(bgs);
+  var keepAll=false,keepFg=false;
+  if(bg&&bg[3]>0){
+    var bl=toHsl(bg[0],bg[1],bg[2])[2];
+    if(((T.flip&&T.mode==='light')||(T.base&&!T.base.dark))&&bg[3]<0.8&&bl<0.12)keepAll=true; /* dark glass over images/video: keep as is */
+    else if(bg[3]>=0.6){
+      var nb=lum(mapC(bg,'bg'));
+      if(nb<0.40)keepFg='light';
+      else if(nb>0.50)keepFg='dark';
+    }
+  }
+  if(keepAll)return changed;
+  for(i=0;i<props.length;i++){
+    var p=props[i],v=st.getPropertyValue(p);
+    if(!v)continue;
+    var role=roleOf(p),rv=role==='any'?v:resolveVars(v);
+    if(T.base&&role==='fg'&&bg&&bg[3]>=0.6){
+      /* solid theme: text on its own background must stay readable */
+      var mb=mapC(bg,'bg'),nv2=mapVal(rv,'fg'),fc2=firstColor(nv2);
+      if(fc2&&fc2[3]>0.3&&cRatio(fc2,mb)<3){var tc=textOnC(mb);nv2=nv2.replace(COLOR_RE,function(){return str([tc[0],tc[1],tc[2],fc2[3]]);});}
+      if(nv2!==v){var pr2=st.getPropertyPriority(p);changed.push([p,v,pr2]);try{st.setProperty(p,nv2,pr2);}catch(e){}}
+      continue;
+    }
+    if(keepFg&&role==='fg'){
+      var fc=firstColor(rv);
+      if(fc){var fl=lum(fc);
+        if(keepFg==='light'&&fl>0.45)continue; /* light text already readable on dark/accent background */
+        if(keepFg==='dark'&&fl<0.25)continue;}
+    }
+    var nv=mapVal(rv,role);
+    if(nv!==v){var pr=st.getPropertyPriority(p);changed.push([p,v,pr]);try{st.setProperty(p,nv,pr);}catch(e){}}
+  }
+  return changed;
+}
+function walkRules(rules){
+  if(!rules)return;
+  for(var i=0;i<rules.length;i++){
+    var r=rules[i];
+    if(r.__ras)continue;
+    if(r.style&&r.selectorText!==undefined){
+      r.__ras=1;var ch=themeStyle(r.style);
+      for(var k=0;k<ch.length;k++)ruleOrig.push([r.style,ch[k][0],ch[k][1],ch[k][2]]);
+    }
+    if(r.cssRules)walkRules(r.cssRules);
+  }
+}
+function themeSheets(){
+  var ss=document.styleSheets;
+  for(var q=0;q<ss.length;q++){try{collectVars(ss[q].cssRules);}catch(e){}}
+  for(var i=0;i<ss.length;i++){
+    var s=ss[i];if(s.ownerNode&&s.ownerNode.id==='ras-theme-base')continue;
+    try{walkRules(s.cssRules);}catch(e){}
+  }
+}
+function themeEl(el){
+  if(!el||el.nodeType!==1)return;
+  var cur=el.getAttribute('style');
+  if(cur&&cur!==el.__rasLast){
+    if(el.__rasLast===undefined)elOrig.push(el);
+    el.__rasOrig=cur;
+    themeStyle(el.style);
+    el.__rasLast=el.getAttribute('style');
+  }
+  if(el.namespaceURI==='http://www.w3.org/2000/svg'){
+    ['fill','stroke'].forEach(function(a){
+      var v=el.getAttribute(a);
+      if(v&&v!==el['__rasA'+a]){el['__rasO'+a]=v;var nv=mapVal(v,'fg');el.setAttribute(a,nv);el['__rasA'+a]=nv;if(elOrig.indexOf(el)<0)elOrig.push(el);}
+    });
+  }
+}
+function themeTree(root){
+  if(!root||!root.querySelectorAll)return;
+  themeEl(root);
+  var l=root.querySelectorAll('[style],svg [fill],svg [stroke],svg[fill]');
+  for(var i=0;i<l.length;i++)themeEl(l[i]);
+}
+function detectNative(){
+  var found=null,re=/(^|,)\s*(html|body|:root|html\s*,\s*body)\s*(,|$)/i;
+  var ss=document.styleSheets;
+  for(var i=0;i<ss.length;i++){var rules;try{rules=ss[i].cssRules;}catch(e){continue;}
+    if(!rules)continue;
+    for(var j=0;j<rules.length;j++){var r=rules[j];
+      if(r.selectorText&&re.test(r.selectorText)&&r.style){
+        var c=firstColor(r.style.getPropertyValue('background-color'))||firstColor(r.style.getPropertyValue('background-image'))||firstColor(r.style.getPropertyValue('background'));
+        if(c&&c[3]>0.5)found=c;
+      }}}
+  if(!found&&document.body){var cs=getComputedStyle(document.body).backgroundColor;var c2=parse(cs||'');if(c2&&c2[3]>0.5)found=c2;}
+  if(!found)return'light';
+  return lum(found)<0.35?'dark':'light';
+}
+function baseStyle(on){
+  var el=document.getElementById('ras-theme-base');
+  if(!on){if(el)el.parentNode.removeChild(el);document.documentElement.style.colorScheme='';return;}
+  if(!el){el=document.createElement('style');el.id='ras-theme-base';(document.head||document.documentElement).insertBefore(el,(document.head||document.documentElement).firstChild);}
+  var bg=T.base?str(T.base.rgb):(T.mode==='light'?'#f8fafc':str(mapC([255,255,255,1],'bg')));
+  var fg=T.base?str(T.base.text):(T.mode==='light'?'#0f172a':str(mapC([17,24,39,1],'fg')));
+  el.textContent='html{background-color:'+bg+';color:'+fg+';}';
+  document.documentElement.style.colorScheme=T.mode;
+}
+function startObserver(){
+  if(observer||!window.MutationObserver)return;
+  observer=new MutationObserver(function(ms){
+    if(!T.active)return;
+    var sheets=false;
+    for(var i=0;i<ms.length;i++){var m=ms[i];
+      if(m.type==='attributes')themeEl(m.target);
+      else for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];
+        if(n.nodeType!==1)continue;
+        if(n.tagName==='STYLE'||n.tagName==='LINK'){sheets=true;if(n.tagName==='LINK')n.addEventListener('load',function(){if(T.active)themeSheets();});}
+        else themeTree(n);
+      }}
+    if(sheets)themeSheets();
+  });
+  observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['style','fill','stroke']});
+}
+function restore(){
+  for(var i=ruleOrig.length-1;i>=0;i--){var o=ruleOrig[i];try{o[0].setProperty(o[1],o[2],o[3]);}catch(e){}}
+  ruleOrig=[];
+  var ss=document.styleSheets;
+  function clr(rules){if(!rules)return;for(var k=0;k<rules.length;k++){rules[k].__ras=0;if(rules[k].cssRules)clr(rules[k].cssRules);}}
+  for(var j=0;j<ss.length;j++){try{clr(ss[j].cssRules);}catch(e){}}
+  elOrig.forEach(function(el){
+    if(el.__rasOrig!==undefined){el.setAttribute('style',el.__rasOrig);}
+    ['fill','stroke'].forEach(function(a){if(el['__rasO'+a]!==undefined)el.setAttribute(a,el['__rasO'+a]);el['__rasA'+a]=undefined;el['__rasO'+a]=undefined;});
+    el.__rasLast=undefined;el.__rasOrig=undefined;
+  });
+  elOrig=[];
+}
+function apply(){
+  var w=T.wanted;
+  if(T.active){T.active=false;restore();baseStyle(false);}
+  if(!T.native)T.native=detectNative();
+  T.solid=!!T.base;
+  T.flip=!T.solid&&!!w&&w!==T.native;
+  if(T.accent&&T.srcHue==null)T.srcHue=detectSrcHue();
+  var need=T.flip||T.solid;
+  if(!need){T.mode=T.native;document.documentElement.setAttribute('data-ras-theme',T.native);return;}
+  T.mode=T.solid?(T.base.dark?'dark':'light'):(T.flip?w:T.native);T.active=true;
+  document.documentElement.setAttribute('data-ras-theme',T.mode);
+  if(T.accent)document.documentElement.setAttribute('data-ras-accent',T.accentHex);else document.documentElement.removeAttribute('data-ras-accent');
+  themeSheets();if(T.flip||T.solid)baseStyle(true);
+  if(document.body)themeTree(document.body);
+  startObserver();
+}
+T.set=function(mode,accent){
+  if(mode!=='light'&&mode!=='dark')return;
+  accent=accent===undefined?T.accentHex:(accent||'');
+  try{localStorage.setItem(KEY,mode);localStorage.setItem(AKEY,accent);}catch(e){}
+  if(T.wanted===mode&&T.accentHex===accent&&T.ready)return;
+  T.wanted=mode;setAccent(accent);apply();
+};
+T.wanted=wanted();
+setAccent(wantedAccent());
+T.ready=true;
+if(T.wanted||T.accent)apply();
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',function(){
+    if(!T.wanted&&!T.accent)return;
+    if(T.active){themeSheets();themeTree(document.body);}
+    else{T.native=null;apply();}
+  });
+}
+})();
+
+</script>
+</head>
+<body>
+
+<div class="container">
+    <h1>ঢাকা - নারায়ণগঞ্জ ট্রেন সময়সূচি</h1>
+    <div class="subtitle">(শনিবার থেকে শুক্রবার কার্যকর)</div>
+
+    <div id="live-clock" class="live-clock">বর্তমান সময়: লোড হচ্ছে...</div>
+
+    <div class="next-train-container">
+        <div class="next-card">
+            <h3>ঢাকা থেকে পরবর্তী ট্রেন</h3>
+            <div id="next-dhaka" class="time-display">লোড হচ্ছে...</div>
+            <div id="countdown-dhaka" class="countdown-text"></div>
+        </div>
+        <div class="next-card">
+            <h3>নারায়ণগঞ্জ থেকে পরবর্তী ট্রেন</h3>
+            <div id="next-narayanganj" class="time-display">লোড হচ্ছে...</div>
+            <div id="countdown-narayanganj" class="countdown-text"></div>
+        </div>
+    </div>
+
+    <!-- Live Train Progress Tracker Section -->
+    <div class="progress-card">
+        <div class="progress-title">লাইভ ট্রেন প্রগ্রেস ও স্টেশনের অবস্থা</div>
+        <div id="progress-sub" class="progress-subtitle">চলমান ট্রেন: খোঁজ করা হচ্ছে...</div>
+        <div class="station-progress-list" id="progress-container"></div>
+    </div>
+
+    <!-- Table 1: Dhaka to Narayanganj -->
+    <div class="schedule-card">
+        <div class="card-header">ঢাকা থেকে নারায়ণগঞ্জ সময়সূচি (আপ)</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>সময়</th>
+                    <th>ঢাকা</th>
+                    <th>গেণ্ডারিয়া</th>
+                    <th>শ্যামপুর</th>
+                    <th>পাগলা</th>
+                    <th>ফতুল্লা</th>
+                    <th>চাষাড়া</th>
+                    <th>নারায়ণ</th>
+                </tr>
+            </thead>
+            <tbody id="tbody-dhaka">
+                <tr data-time="04:30">
+                    <td class="time-slot">ভোর</td>
+                    <td>০৪:৩০ AM</td>
+                    <td>০৪:৩৯ AM</td>
+                    <td>০৪:৪৬ AM</td>
+                    <td>০৪:৫৩ AM</td>
+                    <td>০৫:০০ AM</td>
+                    <td>০৫:০৯ AM</td>
+                    <td>০৫:১৫ AM</td>
+                </tr>
+                <tr data-time="06:55">
+                    <td class="time-slot">সকাল</td>
+                    <td>০৬:৫৫ AM</td>
+                    <td>০৭:০৪ AM</td>
+                    <td>০৭:১১ AM</td>
+                    <td>০৭:১৮ AM</td>
+                    <td>০৭:২৫ AM</td>
+                    <td>০৭:৩৪ AM</td>
+                    <td>০৭:৪০ AM</td>
+                </tr>
+                <tr data-time="09:15">
+                    <td class="time-slot">সকাল</td>
+                    <td>০৯:১৫ AM</td>
+                    <td>০৯:২৪ AM</td>
+                    <td>০৯:৩১ AM</td>
+                    <td>০৯:৩৮ AM</td>
+                    <td>০৯:৪৫ AM</td>
+                    <td>০৯:৫৪ AM</td>
+                    <td>১০:০০ AM</td>
+                </tr>
+                <tr data-time="12:25">
+                    <td class="time-slot">দুপুর</td>
+                    <td>১২:২৫ PM</td>
+                    <td>১২:৩৪ PM</td>
+                    <td>১২:৪১ PM</td>
+                    <td>১২:৪৮ PM</td>
+                    <td>১২:৫৫ PM</td>
+                    <td>০১:০৮ PM</td>
+                    <td>০১:১০ PM</td>
+                </tr>
+                <tr data-time="14:42">
+                    <td class="time-slot">দুপুর</td>
+                    <td>০২:৪২ PM</td>
+                    <td>০২:৫২ PM</td>
+                    <td>০৩:০১ PM</td>
+                    <td>০৩:০৮ PM</td>
+                    <td>০৩:১৫ PM</td>
+                    <td>০৩:২৪ PM</td>
+                    <td>০৩:৩০ PM</td>
+                </tr>
+                <tr data-time="17:05">
+                    <td class="time-slot">বিকাল</td>
+                    <td>০৫:০৫ PM</td>
+                    <td>০৫:১৪ PM</td>
+                    <td>০৫:২১ PM</td>
+                    <td>০৫:২৮ PM</td>
+                    <td>০৫:৩৫ PM</td>
+                    <td>০৫:৪৪ PM</td>
+                    <td>০৫:৫০ PM</td>
+                </tr>
+                <tr data-time="19:05">
+                    <td class="time-slot">সন্ধ্যা</td>
+                    <td>০৭:০৫ PM</td>
+                    <td>০৭:৪৪ PM</td>
+                    <td>০৭:৫১ PM</td>
+                    <td>০৭:৫৮ PM</td>
+                    <td>০৮:০৫ PM</td>
+                    <td>০৮:১৪ PM</td>
+                    <td>০৮:২০ PM</td>
+                </tr>
+                <tr data-time="21:55">
+                    <td class="time-slot">রাত</td>
+                    <td>০৯:৫৫ PM</td>
+                    <td>১০:০৮ PM</td>
+                    <td>১০:১১ PM</td>
+                    <td>১০:১৮ PM</td>
+                    <td>১০:২৫ PM</td>
+                    <td>১০:৩৪ PM</td>
+                    <td>১০:৪০ PM</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Table 2: Narayanganj to Dhaka -->
+    <div class="schedule-card">
+        <div class="card-header">নারায়ণগঞ্জ থেকে ঢাকা সময়সূচি (ডাউন)</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>সময়</th>
+                    <th>নারায়ণ</th>
+                    <th>চাষা</th>
+                    <th>ফতুল্লা</th>
+                    <th>পাগলা</th>
+                    <th>শ্যামপুর</th>
+                    <th>গেণ্ডা</th>
+                    <th>ঢাকা</th>
+                </tr>
+            </thead>
+            <tbody id="tbody-narayanganj">
+                <tr data-time="05:45">
+                    <td class="time-slot">ভোর</td>
+                    <td>০৫:৪৫ AM</td>
+                    <td>০৫:৫২ AM</td>
+                    <td>০৬:০০ AM</td>
+                    <td>০৬:০৭ AM</td>
+                    <td>০৬:১৪ AM</td>
+                    <td>০৬:২২ AM</td>
+                    <td>০৬:৩০ AM</td>
+                </tr>
+                <tr data-time="08:00">
+                    <td class="time-slot">সকাল</td>
+                    <td>০৮:০০ AM</td>
+                    <td>০৮:০৭ AM</td>
+                    <td>০৮:১৬ AM</td>
+                    <td>০৮:২৩ AM</td>
+                    <td>০৮:৩০ AM</td>
+                    <td>০৮:৩৮ AM</td>
+                    <td>০৮:৪৫ AM</td>
+                </tr>
+                <tr data-time="10:25">
+                    <td class="time-slot">সকাল</td>
+                    <td>১০:২৫ AM</td>
+                    <td>১০:৩২ AM</td>
+                    <td>১০:৪০ AM</td>
+                    <td>১০:৪৬ AM</td>
+                    <td>১০:৫৩ AM</td>
+                    <td>১১:০০ AM</td>
+                    <td>১১:০৮ AM</td>
+                </tr>
+                <tr data-time="13:05">
+                    <td class="time-slot">দুপুর</td>
+                    <td>০১:০৫ PM</td>
+                    <td>০১:১২ PM</td>
+                    <td>০১:৫০ PM</td>
+                    <td>০১:৫৭ PM</td>
+                    <td>০২:০৮ PM</td>
+                    <td>০২:১১ PM</td>
+                    <td>০২:১৯ PM</td>
+                </tr>
+                <tr data-time="15:55">
+                    <td class="time-slot">দুপুর</td>
+                    <td>০৩:৫৫ PM</td>
+                    <td>০৪:০২ PM</td>
+                    <td>০৪:১০ PM</td>
+                    <td>০৪:১৭ PM</td>
+                    <td>০৪:২৪ PM</td>
+                    <td>০৪:৩২ PM</td>
+                    <td>০৪:৪০ PM</td>
+                </tr>
+                <tr data-time="18:20">
+                    <td class="time-slot">বিকাল</td>
+                    <td>০৬:২০ PM</td>
+                    <td>০৬:২৭ PM</td>
+                    <td>০৬:৩৫ PM</td>
+                    <td>০৬:৪২ PM</td>
+                    <td>০৬:৪৯ PM</td>
+                    <td>০৬:৫৬ PM</td>
+                    <td>০৭:০৫ PM</td>
+                </tr>
+                <tr data-time="20:45">
+                    <td class="time-slot">সন্ধ্যা</td>
+                    <td>০৮:৪৫ PM</td>
+                    <td>০৮:৫২ PM</td>
+                    <td>০৯:০০ PM</td>
+                    <td>০৯:০৯ PM</td>
+                    <td>০৯:১৮ PM</td>
+                    <td>০৯:২১ PM</td>
+                    <td>০৯:৩০ PM</td>
+                </tr>
+                <tr data-time="23:05">
+                    <td class="time-slot">রাত</td>
+                    <td>১১:০৫ PM</td>
+                    <td>১১:১২ PM</td>
+                    <td>১১:২০ PM</td>
+                    <td>১১:২৮ PM</td>
+                    <td>১১:৩৪ PM</td>
+                    <td>১১:৪১ PM</td>
+                    <td>১১:৫০ PM</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const dhakaStations = ["ঢাকা", "গেণ্ডারিয়া", "শ্যামপুর", "পাগলা", "ফতুল্লা", "চাষাড়া", "নারায়ণগঞ্জ"];
+    const narayanganjStations = ["নারায়ণগঞ্জ", "চাষাড়া", "ফতুল্লা", "পাগলা", "শ্যামপুর", "গেণ্ডারিয়া", "ঢাকা"];
+
+    const dhakaToNgyTimes = [
+        { period: "ভোর", timeStr: "০৪:৩০", totalMins: 270, arr: "০৫:১৫", timeKey: "04:30", route: dhakaStations },
+        { period: "সকাল", timeStr: "০৬:৫৫", totalMins: 415, arr: "০৭:৪০", timeKey: "06:55", route: dhakaStations },
+        { period: "সকাল", timeStr: "০৯:১৫", totalMins: 555, arr: "১০:০০", timeKey: "09:15", route: dhakaStations },
+        { period: "দুপুর", timeStr: "১২:২৫", totalMins: 745, arr: "০১:১০", timeKey: "12:25", route: dhakaStations },
+        { period: "দুপুর", timeStr: "০২:৪২", totalMins: 882, arr: "০৩:৩০", timeKey: "14:42", route: dhakaStations },
+        { period: "বিকাল", timeStr: "০৫:০৫", totalMins: 1025, arr: "০৫:৫০", timeKey: "17:05", route: dhakaStations },
+        { period: "সন্ধ্যা", timeStr: "০৭:০৫", totalMins: 1145, arr: "০৮:২০", timeKey: "19:05", route: dhakaStations },
+        { period: "রাত", timeStr: "০৯:৫৫", totalMins: 1315, arr: "১০:৪০", timeKey: "21:55", route: dhakaStations }
+    ];
+
+    const ngyToDhakaTimes = [
+        { period: "ভোর", timeStr: "০৫:৪৫", totalMins: 345, arr: "০৬:৩০", timeKey: "05:45", route: narayanganjStations },
+        { period: "সকাল", timeStr: "০৮:০০", totalMins: 480, arr: "০৮:৪৫", timeKey: "08:00", route: narayanganjStations },
+        { period: "সকাল", timeStr: "১০:২৫", totalMins: 625, arr: "১১:০৮", timeKey: "10:25", route: narayanganjStations },
+        { period: "দুপুর", timeStr: "০১:০৫", totalMins: 785, arr: "০২:১৯", timeKey: "13:05", route: narayanganjStations },
+        { period: "দুপুর", timeStr: "০৩:৫৫", totalMins: 955, arr: "০৪:৪০", timeKey: "15:55", route: narayanganjStations },
+        { period: "বিকাল", timeStr: "০৬:২০", totalMins: 1100, arr: "০৭:০৫", timeKey: "18:20", route: narayanganjStations },
+        { period: "সন্ধ্যা", timeStr: "০৮:৪৫", totalMins: 1245, arr: "০৯:৩০", timeKey: "20:45", route: narayanganjStations },
+        { period: "রাত", timeStr: "১১:০৫", totalMins: 1385, arr: "১১:৫০", timeKey: "23:05", route: narayanganjStations }
+    ];
+
+    function formatTimeNum(num) {
+        return num < 10 ? "০" + num : num;
+    }
+
+    function convertToBengaliDigits(str) {
+        const bnDigits = {'0':'০', '1':'১', '2':'২', '3':'৩', '4':'৪', '5':'৫', '6':'৬', '7':'৭', '8':'৮', '9':'৯'};
+        return str.toString().replace(/[0-9]/g, w => bnDigits[w]);
+    }
+
+    function updateScheduleProgress(currentTotalSecs) {
+        let activeTrain = null;
+        let routeType = "";
+        const journeyDurationSecs = 45 * 60; // ৪৫ মিনিট জার্নি টাইম সেকেন্ডে
+
+        const currentTotalMins = currentTotalSecs / 60;
+
+        for (let train of dhakaToNgyTimes) {
+            let trainStartSecs = train.totalMins * 60;
+            if (currentTotalSecs >= trainStartSecs && currentTotalSecs <= (trainStartSecs + journeyDurationSecs)) {
+                activeTrain = train;
+                routeType = "ঢাকা ➔ নারায়ণগঞ্জ (আপ)";
+                break;
+            }
+        }
+
+        if (!activeTrain) {
+            for (let train of ngyToDhakaTimes) {
+                let trainStartSecs = train.totalMins * 60;
+                if (currentTotalSecs >= trainStartSecs && currentTotalSecs <= (trainStartSecs + journeyDurationSecs)) {
+                    activeTrain = train;
+                    routeType = "নারায়ণগঞ্জ ➔ ঢাকা (ডাউন)";
+                    break;
+                }
+            }
+        }
+
+        const container = document.getElementById('progress-container');
+        const subTitleElem = document.getElementById('progress-sub');
+
+        if (!activeTrain) {
+            if (currentTotalMins < dhakaToNgyTimes[0].totalMins) {
+                activeTrain = dhakaToNgyTimes[0];
+                routeType = "আজকের প্রথম ট্রেন (আসন্ন)";
+            } else {
+                activeTrain = ngyToDhakaTimes[ngyToDhakaTimes.length - 1];
+                routeType = "আজকের শেষ ট্রেন";
+            }
+        }
+
+        let trainStartSecs = activeTrain.totalMins * 60;
+        let elapsedSecs = Math.max(0, currentTotalSecs - trainStartSecs);
+        if (elapsedSecs > journeyDurationSecs) elapsedSecs = journeyDurationSecs;
+
+        let totalStations = activeTrain.route.length;
+        let stationIntervalSecs = journeyDurationSecs / (totalStations - 1);
+        let currentStationIndex = Math.min(Math.floor(elapsedSecs / stationIntervalSecs), totalStations - 1);
+
+        subTitleElem.innerText = `চলমান ট্রেন: ${routeType} (${activeTrain.period} ${activeTrain.timeStr})`;
+
+        let html = '';
+        activeTrain.route.forEach((station, index) => {
+            let statusClass = "";
+            let statusText = "পরবর্তী স্টেশন";
+            
+            if (index < currentStationIndex) {
+                statusClass = "passed";
+                statusText = "অতিক্রম করেছে";
+            } else if (index === currentStationIndex) {
+                statusClass = "current";
+                statusText = "🚂 ট্রেন এখানে অবস্থান করছে";
+            }
+
+            html += `
+                <div class="progress-item ${statusClass}">
+                    <span class="station-name">${station}</span>
+                    <span class="station-status">${statusText}</span>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
+    function updateApp() {
+        const now = new Date();
+        const currentHours = now.getHours();
+        const currentMins = now.getMinutes();
+        const currentSecs = now.getSeconds();
+        const currentTotalSecs = currentHours * 3600 + currentMins * 60 + currentSecs;
+
+        let displayHour = currentHours % 12 || 12;
+        let timeString = `${convertToBengaliDigits(formatTimeNum(displayHour))}:${convertToBengaliDigits(formatTimeNum(currentMins))}:${convertToBengaliDigits(formatTimeNum(currentSecs))}`;
+        document.getElementById('live-clock').innerText = `বর্তমান সময়: ${timeString}`;
+
+        document.querySelectorAll('tr').forEach(tr => tr.classList.remove('highlight-row'));
+
+        let nextDhakaItem = null;
+        for (let item of dhakaToNgyTimes) {
+            if ((item.totalMins * 60) > currentTotalSecs) {
+                nextDhakaItem = item;
+                break;
+            }
+        }
+
+        if (nextDhakaItem) {
+            let diffSecs = (nextDhakaItem.totalMins * 60) - currentTotalSecs;
+            let diffH = Math.floor(diffSecs / 3600);
+            let diffM = Math.floor((diffSecs % 3600) / 60);
+            let diffS = diffSecs % 60;
+            
+            let countdownStr = `বাকি: `;
+            if (diffH > 0) countdownStr += `${convertToBengaliDigits(diffH)} ঘণ্টা `;
+            countdownStr += `${convertToBengaliDigits(diffM)} মিনিট ${convertToBengaliDigits(diffS)} সেকেন্ড`;
+
+            document.getElementById('next-dhaka').innerHTML = `${nextDhakaItem.period} ${nextDhakaItem.timeStr} ➔ ${nextDhakaItem.arr}`;
+            document.getElementById('countdown-dhaka').innerText = countdownStr;
+
+            const row = document.querySelector(`#tbody-dhaka tr[data-time="${nextDhakaItem.timeKey}"]`);
+            if (row) row.classList.add('highlight-row');
+        } else {
+            document.getElementById('next-dhaka').innerText = "আজকের সব ট্রেন শেষ";
+            document.getElementById('countdown-dhaka').innerText = "";
+        }
+
+        let nextNgyItem = null;
+        for (let item of ngyToDhakaTimes) {
+            if ((item.totalMins * 60) > currentTotalSecs) {
+                nextNgyItem = item;
+                break;
+            }
+        }
+
+        if (nextNgyItem) {
+            let diffSecs = (nextNgyItem.totalMins * 60) - currentTotalSecs;
+            let diffH = Math.floor(diffSecs / 3600);
+            let diffM = Math.floor((diffSecs % 3600) / 60);
+            let diffS = diffSecs % 60;
+            
+            let countdownStr = `বাকি: `;
+            if (diffH > 0) countdownStr += `${convertToBengaliDigits(diffH)} ঘণ্টা `;
+            countdownStr += `${convertToBengaliDigits(diffM)} মিনিট ${convertToBengaliDigits(diffS)} সেকেন্ড`;
+
+            document.getElementById('next-narayanganj').innerHTML = `${nextNgyItem.period} ${nextNgyItem.timeStr} ➔ ${nextNgyItem.arr}`;
+            document.getElementById('countdown-narayanganj').innerText = countdownStr;
+
+            const row = document.querySelector(`#tbody-narayanganj tr[data-time="${nextNgyItem.timeKey}"]`);
+            if (row) row.classList.add('highlight-row');
+        } else {
+            document.getElementById('next-narayanganj').innerText = "আজকের সব ট্রেন শেষ";
+            document.getElementById('countdown-narayanganj').innerText = "";
+        }
+
+        updateScheduleProgress(currentTotalSecs);
+    }
+
+    setInterval(updateApp, 1000);
+    updateApp();
+</script>
+
+</body>
+</html>

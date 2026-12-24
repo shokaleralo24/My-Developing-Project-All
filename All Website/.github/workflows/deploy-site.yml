@@ -1,0 +1,51 @@
+name: Deploy website (rasvibe.xyz)
+
+# site/ ফোল্ডারে কোনো ফাইল বদলালে (index.html, RasVibe.apk, ছবি) নিজে থেকেই
+# Cloudflare-এর "rasvibe" Worker-এ deploy হবে। ডোমেইন ও লিংক একই থাকবে।
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "scripts/**", "worker-site/**", ".github/workflows/deploy-site.yml"]
+  # অ্যাপের মুভি playlist-এ নতুন মুভি এলে ওয়েবসাইটের মুভি পেজ নিজে থেকে আপডেট হয় (প্রতি ৩ ঘণ্টায়)
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+      SITE_WORKER: ${{ vars.CF_SITE_WORKER || 'rasvibe' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check secrets and file sizes
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Secret CLOUDFLARE_API_TOKEN নেই (Settings > Secrets and variables > Actions)"; exit 1; }
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::CLOUDFLARE_ACCOUNT_ID নেই"; exit 1; }
+          for f in site/*; do s=$(stat -c%s "$f"); [ "$s" -le 26214400 ] || { echo "::error::$f 25 MB-এর বেশি (Cloudflare-এর সীমা)"; exit 1; }; done
+          ls -la site
+      - name: Build movie list (ভিডিওর লিংক ছাড়া)
+        run: python3 scripts/build_movies.py
+      - name: Deploy site/ + worker-site/ to Cloudflare Worker
+        run: |
+          # worker-site/index.js: http/www → https://rasvibe.xyz, /movie/<id> পেজ, /sitemap-movies.xml; বাকি সব site/ থেকে
+          cat > wrangler.site.toml <<EOF
+          name = "$SITE_WORKER"
+          main = "worker-site/index.js"
+          compatibility_date = "2026-12-10"
+          workers_dev = true
+          [assets]
+          directory = "./site"
+          binding = "ASSETS"
+          run_worker_first = true
+          EOF
+          npx --yes wrangler@4 deploy --config wrangler.site.toml --keep-vars

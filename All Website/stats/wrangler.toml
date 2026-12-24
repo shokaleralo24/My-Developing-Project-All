@@ -1,0 +1,9 @@
+name = "rasvibe-stats"
+main = "stats-worker.js"
+compatibility_date = "2026-12-10"
+workers_dev = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rasvibe-stats"
+database_id = "a7e3b926-aa1b-42b1-a92e-49affb250e2f"

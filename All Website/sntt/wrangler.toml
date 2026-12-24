@@ -1,0 +1,20 @@
+name = "rasvibe-sntt"
+main = "sntt-worker.js"
+compatibility_date = "2026-12-10"
+workers_dev = false
+routes = [{ pattern = "sntt.rasvibe.xyz", custom_domain = true }]
+
+# SNTT-এর সব পেজ ও ডাটা এই repo-র app-data/ ফোল্ডার থেকে আসে।
+# run_worker_first: ফাইলগুলো সরাসরি পাবলিক হয় না, Worker যেটা দরকার শুধু সেটাই দেখায়।
+[assets]
+directory = "../app-data"
+binding = "ASSETS"
+run_worker_first = true
+
+# লগইন: ইউজার ও সেশন এই D1 ডাটাবেসে (stats-এর একই ডাটাবেস, আলাদা sntt_* টেবিল; Worker নিজেই টেবিল বানায়)।
+# ইউজার: Cloudflare → Workers → rasvibe-sntt → Settings → Variables and Secrets-এ প্রতি ইউজারের জন্য একটা
+# Secret: SNTT_USER_<নাম> বা SNTT_ADMIN_<নাম>, মান "ইউজারনেম:পাসওয়ার্ড" (পাসওয়ার্ড ৮+ অক্ষর)।
+[[d1_databases]]
+binding = "DB"
+database_name = "rasvibe-stats"
+database_id = "a7e3b926-aa1b-42b1-a92e-49affb250e2f"
