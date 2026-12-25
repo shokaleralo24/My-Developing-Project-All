@@ -72,7 +72,7 @@ public partial class PlayerView : UserControl, IDisposable
             if (_captured != null && _capturedFor == index) target = _captured;
             else
             {
-                // Hidden browser finds the real video; only the "Capturing..." card is shown
+                // Hidden browser finds the real video; only the "Please wait, finding link..." card is shown
                 StatusText.Text = "";
                 CaptureCard.Visibility = Visibility.Visible;
                 try { _player.Stop(); } catch { }

@@ -15,7 +15,7 @@
                 Background="#DC12161C" CornerRadius="16" BorderBrush="#3CFFFFFF" BorderThickness="1" Padding="26,18,26,14">
           <StackPanel>
             <c:Spinner Width="40" Height="40" HorizontalAlignment="Center"/>
-            <TextBlock Text="Capturing..." Foreground="White" FontSize="14" FontWeight="Bold" Margin="0,8,0,0" HorizontalAlignment="Center"/>
+            <TextBlock Text="Please wait, finding link..." Foreground="White" FontSize="14" FontWeight="Bold" Margin="0,8,0,0" HorizontalAlignment="Center"/>
           </StackPanel>
         </Border>
         <Border VerticalAlignment="Bottom" Background="#AA090D16" Padding="14,8">

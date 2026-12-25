@@ -11954,7 +11954,7 @@ private void buildCustomControls() {
         if (hiddenCapture != null && hiddenCapture.isRunning()) hiddenCapture.stop();
     }
 
-    /** Centre card on the player: spinner + "Capturing..." until the video link is found. */
+    /** Centre card on the player: spinner + "Please wait, finding link..." until the video link is found. */
     private void showCaptureHud() {
         if (playerContainer == null) return;
         if (captureHud == null) {
@@ -11975,7 +11975,7 @@ private void buildCustomControls() {
             }
             captureHud.addView(spin, new LinearLayout.LayoutParams(dp(40), dp(40)));
             TextView t = new TextView(this);
-            t.setText("Capturing...");
+            t.setText("Please wait, finding link...");
             t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             t.setTextColor(RasTheme.v(Color.WHITE));
             t.setTypeface(null, android.graphics.Typeface.BOLD);

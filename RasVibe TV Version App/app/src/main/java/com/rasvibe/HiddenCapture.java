@@ -744,7 +744,7 @@ public final class HiddenCapture {
         if (path.endsWith(".m4s") && hasManifest) return;
         if (isManifest) hasManifest = true;
         synchronized (lock) {
-            if (fromSession != session || captured.containsKey(url) || captured.size >= 150) return;
+            if (fromSession != session || captured.containsKey(url) || captured.size() >= 150) return;
             captured.put(url, referer);
         }
         boolean playable = isManifest || "video".equals(kind) || PLAYABLE_PATH.matcher(path).find();
