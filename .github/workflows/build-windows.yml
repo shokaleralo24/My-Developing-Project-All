@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Installer ২৫ MB-এর বেশি হয় (LibVLC), তাই Cloudflare-এ রাখা যায় না;
+  # Installer ২৫ MB-এর বেশি হয় (mpv + .NET), তাই Cloudflare-এ রাখা যায় না;
   # public repo-র Release-এ রাখা হয়, rasvibe.xyz/RasVibe Windows Setup.exe (আর পুরোনো .zip লিংক) সেখানে পাঠায়
   PUBLIC_REPO: shokaleralo24/RasVibe-App-All-Data
   RELEASE_TAG: windows
@@ -27,26 +27,82 @@ jobs:
       run:
         shell: pwsh
         working-directory: RasVibe Windows Version App
+    env:
+      # mpv video engine. Current build: Windows 10 1607+ (x64).
+      # Windows 7/8/8.1 build: last one that runs there (2023-09-17), x64 + x86, checked by SHA-256.
+      MPV_TAG: '20261210'
+      MPV_LEGACY_X64: mpv-dev-x86_64-20230917-git-181eddc.7z
+      MPV_LEGACY_X64_SHA: 75a3640e8baced01da3d6222520e1f5e96c074266c2b2b9c080db5f5e6305b2f
+      MPV_LEGACY_X86: mpv-dev-i686-20230917-git-181eddc.7z
+      MPV_LEGACY_X86_SHA: 3edbfc48dc8da4b8579159bc097840e1299803af425f341aff33e45e6d874ac7
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup .NET 8
+      - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      - name: Publish
+      - name: Publish x64 and x86 (.NET 6, runs on Windows 7 SP1 to 11)
         run: |
-          dotnet publish src/RasVibe/RasVibe.csproj -c Release -r win-x64 --self-contained true `
-            -p:PublishSingleFile=false -p:FileVersion=2.0.1.$env:GITHUB_RUN_NUMBER -o publish/RasVibe
+          foreach ($rid in 'x64','x86') {
+            dotnet publish src/RasVibe/RasVibe.csproj -c Release -r "win-$rid" --self-contained true `
+              -p:PublishSingleFile=false -p:FileVersion=2.1.0.$env:GITHUB_RUN_NUMBER -o "publish/$rid"
+            if ($LASTEXITCODE -ne 0) { throw "publish $rid failed" }
+            Remove-Item "publish/$rid/*.pdb","publish/$rid/*.xml" -ErrorAction SilentlyContinue
+          }
+
+      - name: Cache mpv
+        id: mpvcache
+        uses: actions/cache@v4
+        with:
+          path: RasVibe Windows Version App/mpv-dl
+          key: mpv-${{ env.MPV_TAG }}-legacy-20230917
+
+      - name: Download mpv
+        if: steps.mpvcache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force mpv-dl | Out-Null
+          # current x64 build (pinned tag, falls back to the latest release if that tag was removed)
+          gh release download $env:MPV_TAG -R shinchiro/mpv-winbuild-cmake -p "mpv-dev-x86_64-2*.7z" -D mpv-dl --clobber
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "Tag $env:MPV_TAG not found, using latest"
+            gh release download -R shinchiro/mpv-winbuild-cmake -p "mpv-dev-x86_64-2*.7z" -D mpv-dl --clobber
+            if ($LASTEXITCODE -ne 0) { throw "mpv download failed" }
+          }
+          Get-ChildItem mpv-dl/mpv-dev-x86_64-2*.7z | Select-Object -First 1 | Rename-Item -NewName modern-x64.7z
+          # Windows 7 builds from the mpv-player-windows project
+          foreach ($f in @(@($env:MPV_LEGACY_X64, $env:MPV_LEGACY_X64_SHA, 'legacy-x64.7z'), @($env:MPV_LEGACY_X86, $env:MPV_LEGACY_X86_SHA, 'legacy-x86.7z'))) {
+            $out = "mpv-dl/$($f[2])"
+            for ($i = 1; $i -le 5; $i++) {
+              curl.exe -L --fail --retry 3 -o $out "https://sourceforge.net/projects/mpv-player-windows/files/libmpv/$($f[0])/download"
+              if ($LASTEXITCODE -eq 0 -and (Get-FileHash $out -Algorithm SHA256).Hash -eq $f[1].ToUpper()) { break }
+              Write-Host "retry $i for $($f[0])"; Start-Sleep -Seconds (10 * $i)
+            }
+            if ((Get-FileHash $out -Algorithm SHA256).Hash -ne $f[1].ToUpper()) { throw "$($f[0]) checksum mismatch" }
+          }
+
+      - name: Unpack mpv
+        run: |
+          foreach ($p in @(@('modern-x64','x64'), @('legacy-x64','x64-win7'), @('legacy-x86','x86-win7'))) {
+            $tmp = "mpv-tmp/$($p[0])"
+            7z x "mpv-dl/$($p[0]).7z" "-o$tmp" -y | Out-Null
+            $dll = Get-ChildItem $tmp -Recurse -Filter "*mpv*.dll" | Select-Object -First 1
+            if (-not $dll) { throw "no libmpv dll in $($p[0])" }
+            New-Item -ItemType Directory -Force "publish/mpv/$($p[1])" | Out-Null
+            Copy-Item $dll.FullName "publish/mpv/$($p[1])/libmpv-2.dll"
+            "{0}: {1} ({2:N1} MB)" -f $p[1], $dll.Name, ($dll.Length / 1MB)
+          }
 
       - name: Make installer (one Setup .exe)
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
           if (-not (Test-Path $iscc)) { throw "Inno Setup not found" }
-          & $iscc /Qp "/DAppVersion=2.0.1.$env:GITHUB_RUN_NUMBER" installer/RasVibe.iss
+          & $iscc /Qp "/DAppVersion=2.1.0.$env:GITHUB_RUN_NUMBER" "/DSourceDir=..\publish" installer/RasVibe.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
           $s = (Get-Item "output/$env:ASSET").Length
           "Installer size: {0:N1} MB" -f ($s / 1MB)
@@ -98,7 +154,7 @@ jobs:
           set -e
           f="All Website/site/windows.json"
           size=$(stat -c%s "win-out/$ASSET")
-          printf '{"version":"2.0.1","build":%s,"size":%s,"updated":"%s","url":"https://rasvibe.xyz/RasVibe%%20Windows%%20Setup.exe"}\n' \
+          printf '{"version":"2.1.0","build":%s,"size":%s,"updated":"%s","url":"https://rasvibe.xyz/RasVibe%%20Windows%%20Setup.exe"}\n' \
             "$GITHUB_RUN_NUMBER" "$size" "$(date -u +%FT%TZ)" > "$f"
           cat "$f"
           git config user.name "github-actions[bot]"

@@ -8,8 +8,8 @@ using System.Text;
 namespace RasVibe.Services;
 
 /// <summary>
-/// Small local HTTP relay (127.0.0.1 only) between LibVLC and the stream server.
-/// LibVLC can only send User-Agent and Referer, and its own TLS fails on some hosts.
+/// Small local HTTP relay (127.0.0.1 only) between mpv and the stream server, used as a second try
+/// when a server rejects mpv's own requests.
 /// Through this relay every request (playlist, key, segment) goes out with Windows TLS and the
 /// full header set the stream needs (User-Agent, Referer, Origin, Cookie, custom headers).
 /// HLS playlists are rewritten so their segment / key / sub-playlist links also use the relay.
@@ -34,6 +34,7 @@ public static class StreamProxy
             ConnectTimeout = TimeSpan.FromSeconds(12),
             MaxConnectionsPerServer = 16,
         };
+        Net.ApplyTls(h);
         return new HttpClient(h) { Timeout = Timeout.InfiniteTimeSpan };
     }
 
@@ -60,7 +61,7 @@ public static class StreamProxy
     private static string Link(string id, string url)
     {
         var b64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(url)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-        // Keep the original file extension at the end so LibVLC picks the right demuxer.
+        // Keep the original file extension at the end so the player picks the right demuxer.
         var path = url.Split('?', '#')[0];
         var name = path[(path.LastIndexOf('/') + 1)..];
         var dot = name.LastIndexOf('.');

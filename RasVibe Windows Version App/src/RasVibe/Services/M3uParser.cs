@@ -6,8 +6,10 @@ namespace RasVibe.Services;
 
 /// <summary>
 /// M3U parser that keeps the per-channel extras phones use:
-/// #EXTVLCOPT (user-agent / referrer), #EXTHTTP JSON headers, "|Header=" suffixes
-/// and #KODIPROP DRM license info (clearkey) — needed for sources like Tapmad.
+/// #EXTVLCOPT (user-agent / referrer / origin / cookie), #EXTHTTP JSON headers, "|Header=" suffixes
+/// and #KODIPROP (clearkey license_key, stream headers) — needed for sources like Tapmad, Fancode, Toffee.
+/// Everything between one #EXTINF and the next belongs to that channel, so option lines
+/// written after the URL (as in some playlists) are not lost or given to the next channel.
 /// </summary>
 public static class M3uParser
 {
@@ -17,12 +19,26 @@ public static class M3uParser
     {
         var result = new List<Channel>();
         Channel? cur = null;
+        bool hasUrl = false;
+
+        void Flush()
+        {
+            if (cur != null && hasUrl)
+            {
+                if (cur.Name.Length == 0) cur.Name = $"Channel {result.Count + 1}";
+                cur.Stream.Label = cur.Name;
+                result.Add(cur);
+            }
+            cur = null; hasUrl = false;
+        }
+
         foreach (var rawLine in text.Split('\n'))
         {
-            var line = rawLine.Trim();
+            var line = rawLine.Trim().TrimStart('\uFEFF');
             if (line.Length == 0) continue;
             if (line.StartsWith("#EXTINF", StringComparison.OrdinalIgnoreCase))
             {
+                Flush();
                 cur = new Channel();
                 foreach (System.Text.RegularExpressions.Match m in Attr.Matches(line))
                 {
@@ -36,6 +52,11 @@ public static class M3uParser
                 var comma = LastCommaOutsideQuotes(line);
                 if (comma >= 0 && comma < line.Length - 1) cur.Name = line[(comma + 1)..].Trim();
             }
+            else if (line.StartsWith("#EXTGRP", StringComparison.OrdinalIgnoreCase))
+            {
+                cur ??= new Channel();
+                if (cur.Group.Length == 0) cur.Group = line[(line.IndexOf(':') + 1)..].Trim();
+            }
             else if (line.StartsWith("#EXTVLCOPT", StringComparison.OrdinalIgnoreCase))
             {
                 cur ??= new Channel();
@@ -47,7 +68,7 @@ public static class M3uParser
                     if (k == "http-user-agent") cur.Stream.Headers["User-Agent"] = v;
                     else if (k == "http-referrer" || k == "http-referer") cur.Stream.Headers["Referer"] = v;
                     else if (k == "http-origin") cur.Stream.Headers["Origin"] = v;
-                    else cur.Stream.VlcOptions.Add(":" + opt);
+                    else if (k == "http-cookie") cur.Stream.Headers["Cookie"] = v;
                 }
             }
             else if (line.StartsWith("#EXTHTTP", StringComparison.OrdinalIgnoreCase))
@@ -57,7 +78,7 @@ public static class M3uParser
                 {
                     using var d = JsonDocument.Parse(line[(line.IndexOf(':') + 1)..]);
                     foreach (var p in d.RootElement.EnumerateObject())
-                        cur.Stream.Headers[p.Name] = p.Value.ToString();
+                        cur.Stream.Headers[NormalizeHeader(p.Name)] = p.Value.ToString();
                 }
                 catch { }
             }
@@ -69,27 +90,44 @@ public static class M3uParser
                 if (eq > 0)
                 {
                     var k = prop[..eq].Trim().ToLowerInvariant(); var v = prop[(eq + 1)..].Trim();
-                    if (k.EndsWith("license_type")) cur.Stream.LicenseType = v;
+                    if (k.EndsWith("license_type")) cur.Stream.LicenseType = v.ToLowerInvariant();
                     else if (k.EndsWith("license_key")) cur.Stream.LicenseKey = v;
-                    else if (k.EndsWith("stream_headers"))
+                    else if (k.EndsWith("stream_headers") || k.EndsWith("common_headers") || k.EndsWith("manifest_headers"))
                         foreach (var kv in v.Split('&'))
                         {
                             var e = kv.IndexOf('=');
-                            if (e > 0) cur.Stream.Headers[Uri.UnescapeDataString(kv[..e])] = Uri.UnescapeDataString(kv[(e + 1)..]);
+                            if (e > 0) cur.Stream.Headers[NormalizeHeader(Uri.UnescapeDataString(kv[..e]))] = Uri.UnescapeDataString(kv[(e + 1)..]);
                         }
                 }
             }
-            else if (!line.StartsWith('#'))
+            else if (!line.StartsWith("#"))
             {
+                if (hasUrl)
+                {
+                    // A second URL without its own #EXTINF: a new channel with the same name/logo
+                    var prev = cur!;
+                    Flush();
+                    cur = new Channel { Name = prev.Name, Logo = prev.Logo, Group = prev.Group };
+                }
                 cur ??= new Channel();
                 cur.Stream.Url = StreamLinkParser.ApplyPipeHeaders(line, cur.Stream);
-                cur.Stream.Label = cur.Name;
-                if (cur.Name.Length == 0) cur.Name = $"Channel {result.Count + 1}";
-                result.Add(cur);
-                cur = null;
+                hasUrl = true;
             }
         }
+        Flush();
         return result;
+    }
+
+    private static string NormalizeHeader(string name)
+    {
+        switch (name.Trim().ToLowerInvariant())
+        {
+            case "user-agent": case "useragent": return "User-Agent";
+            case "referer": case "referrer": return "Referer";
+            case "origin": return "Origin";
+            case "cookie": return "Cookie";
+            default: return name.Trim();
+        }
     }
 
     private static int LastCommaOutsideQuotes(string s)

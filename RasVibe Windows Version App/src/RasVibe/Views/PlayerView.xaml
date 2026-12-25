@@ -1,13 +1,26 @@
 <UserControl x:Class="RasVibe.Views.PlayerView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+             xmlns:p="clr-namespace:RasVibe.Player"
              xmlns:c="clr-namespace:RasVibe.Controls"
              Background="Black">
   <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name="SideCol" Width="260"/></Grid.ColumnDefinitions>
-    <vlc:VideoView x:Name="Video" Background="Black">
-      <Grid>
+    <DockPanel>
+      <!-- Controls under the video (a native video window always covers anything drawn on top of it) -->
+      <Border x:Name="BottomBar" DockPanel.Dock="Bottom" Background="#FF090D16" Padding="14,6">
+        <DockPanel>
+          <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+            <Button Style="{StaticResource TitleBarButton}" Content="&#xE768;" Click="PlayPause_Click" ToolTip="Play / Pause (Space)"/>
+            <Button Style="{StaticResource TitleBarButton}" Content="&#xE72C;" Click="Retry_Click" ToolTip="Reload stream"/>
+            <Button Style="{StaticResource TitleBarButton}" Content="&#xE740;" Click="Full_Click" ToolTip="Full screen (F)"/>
+          </StackPanel>
+          <TextBlock x:Name="TitleText" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+      </Border>
+      <Grid Background="Black" MouseLeftButtonDown="Video_MouseDown">
+        <!-- mpv draws here; hidden until the first frame so the cards below can be seen -->
+        <p:MpvHost x:Name="Video" Visibility="Hidden"/>
         <TextBlock x:Name="StatusText" HorizontalAlignment="Center" VerticalAlignment="Center"
                    Foreground="{StaticResource Muted}" FontSize="15" TextWrapping="Wrap" MaxWidth="520" TextAlignment="Center"/>
         <!-- Capturing card: only a spinner, no links or statuses -->
@@ -18,18 +31,8 @@
             <TextBlock Text="Please wait, finding link..." Foreground="White" FontSize="14" FontWeight="Bold" Margin="0,8,0,0" HorizontalAlignment="Center"/>
           </StackPanel>
         </Border>
-        <Border VerticalAlignment="Bottom" Background="#AA090D16" Padding="14,8">
-          <DockPanel>
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-              <Button Style="{StaticResource TitleBarButton}" Content="&#xE768;" Click="PlayPause_Click" ToolTip="Play / Pause (Space)"/>
-              <Button Style="{StaticResource TitleBarButton}" Content="&#xE72C;" Click="Retry_Click" ToolTip="Reload stream"/>
-              <Button Style="{StaticResource TitleBarButton}" Content="&#xE740;" Click="Full_Click" ToolTip="Full screen (F)"/>
-            </StackPanel>
-            <TextBlock x:Name="TitleText" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-          </DockPanel>
-        </Border>
       </Grid>
-    </vlc:VideoView>
+    </DockPanel>
     <Border Grid.Column="1" Background="{StaticResource Card}">
       <DockPanel Margin="12">
         <TextBlock DockPanel.Dock="Top" Text="Servers" Style="{StaticResource SectionTitle}" Margin="4,4,0,10"/>

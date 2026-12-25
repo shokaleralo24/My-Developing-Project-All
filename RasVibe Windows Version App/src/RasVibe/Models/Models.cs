@@ -17,8 +17,7 @@ public sealed class StreamOption
     /// <summary>URL ended with &lt;Capture&gt;: the page must be resolved to a real stream first.</summary>
     public bool NeedsCapture { get; set; }
     public Dictionary<string, string> Headers { get; } = new(StringComparer.OrdinalIgnoreCase);
-    public List<string> VlcOptions { get; } = new();
-    /// <summary>DRM info from #KODIPROP (e.g. clearkey). LibVLC cannot decrypt these.</summary>
+    /// <summary>DRM from #KODIPROP or |drmScheme=..&amp;drmLicense=.. ; mpv decrypts ClearKey itself.</summary>
     public string? LicenseType { get; set; }
     public string? LicenseKey { get; set; }
 }
