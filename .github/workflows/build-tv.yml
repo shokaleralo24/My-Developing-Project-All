@@ -26,6 +26,9 @@ jobs:
         working-directory: RasVibe TV Version App
 
     steps:
+      - name: Checkout App Repository
+        uses: actions/checkout@v4
+
       - name: Check signing secrets (TV edition)
         env:
           RAS_KEYSTORE_BASE64: ${{ secrets.RAS_KEYSTORE_BASE64 }}
@@ -34,9 +37,6 @@ jobs:
             echo "::error::Signing secrets are missing; without them the TV app closes with a white screen."
             exit 1
           fi
-
-      - name: Checkout App Repository
-        uses: actions/checkout@v4
 
       - name: Checkout AndroidX Media3 Source
         uses: actions/checkout@v4
