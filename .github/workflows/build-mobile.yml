@@ -131,3 +131,49 @@ jobs:
           name: RasVibe Mobile APK
           path: RasVibe Mobile Version App/output/RasVibe Mobile.apk
           if-no-files-found: error
+
+  publish:
+    # APK তৈরি হলেই "All Website/site/"-এ বসিয়ে ওয়েবসাইট deploy চালু করে
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download built APK
+        uses: actions/download-artifact@v4
+        with:
+          name: RasVibe Mobile APK
+          path: apk-out
+
+      - name: Put APK in website folder
+        run: |
+          set -e
+          cp "apk-out/RasVibe Mobile.apk" "All Website/site/RasVibe Mobile.apk"
+          ls -la "All Website/site/RasVibe Mobile.apk"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "All Website/site/RasVibe Mobile.apk"
+          if git diff --cached --quiet; then
+            echo "APK unchanged"
+            exit 0
+          fi
+          git commit -m "Mobile APK build #$GITHUB_RUN_NUMBER → website"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              echo "Pushed"; exit 0
+            fi
+            sleep $((i*5))
+          done
+          echo "::error::Could not push the APK to main"; exit 1
+
+      - name: Deploy website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-website.yml --ref main
