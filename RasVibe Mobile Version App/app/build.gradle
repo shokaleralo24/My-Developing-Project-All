@@ -4,7 +4,7 @@ plugins {
 }
 
 // Every CI build gets a higher version code, so Android installs it as an update
-def ciRunNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer
+def ciRunNumber = (System.getenv("RAS_VERSION_CODE") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer
 
 android {
     namespace 'com.rasvibe'
