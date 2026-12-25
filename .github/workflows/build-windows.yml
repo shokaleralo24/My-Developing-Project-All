@@ -77,10 +77,11 @@ jobs:
 
       - name: Upload to public release
         env:
-          GH_TOKEN: ${{ secrets.WEBSITE_TOKEN }}
+          # শুধু Windows release-এর জন্য আলাদা token (না থাকলে পুরোনো WEBSITE_TOKEN)
+          GH_TOKEN: ${{ secrets.WINDOWS_RELEASE_TOKEN || secrets.WEBSITE_TOKEN }}
         run: |
           set -e
-          [ -n "$GH_TOKEN" ] || { echo "::error::Secret WEBSITE_TOKEN নেই"; exit 1; }
+          [ -n "$GH_TOKEN" ] || { echo "::error::Secret WINDOWS_RELEASE_TOKEN / WEBSITE_TOKEN নেই"; exit 1; }
           if ! gh release view "$RELEASE_TAG" -R "$PUBLIC_REPO" >/dev/null 2>&1; then
             gh release create "$RELEASE_TAG" -R "$PUBLIC_REPO" --title "RasVibe Windows" \
               --notes "RasVibe Windows version" --latest=false
