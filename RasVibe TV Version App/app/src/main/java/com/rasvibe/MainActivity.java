@@ -421,6 +421,11 @@ public class MainActivity extends ComponentActivity {
     private TextView timeCurrent;
     private TextView timeDuration;
     private ProgressBar bufferingProgress;
+    // Hidden capture browser for links ending with <Capture> (no links / statuses shown)
+    private HiddenCapture hiddenCapture;
+    private FrameLayout captureHolder;
+    private LinearLayout captureHud;
+    private boolean deliveringCapture = false;
     private View reloadIconView;
 
     private FrameLayout reloadBtnView;
@@ -1194,6 +1199,9 @@ public class MainActivity extends ComponentActivity {
         playerView.setClickable(true);
         playerView.setOnClickListener(v -> toggleControls());
         playerContainer.addView(playerView, new FrameLayout.LayoutParams(-1, -1));
+        // Hidden capture page sits behind the video, never visible
+        captureHolder = new FrameLayout(this);
+        playerContainer.addView(captureHolder, 0, new FrameLayout.LayoutParams(-1, -1));
         applyResizeMode();
 
         // Buffering Indicator in center
@@ -3065,11 +3073,20 @@ private void buildCustomControls() {
             return;
         }
 
+        // Web page link with <Capture>: find the real video in the hidden browser, then play it
+        if (HiddenCapture.hasCaptureMark(rawInput)) {
+            startHiddenCapture(rawInput);
+            return;
+        }
+        stopHiddenCapture();
+
         StreamConfig config = parseStreamInput(rawInput);
         playStreamWithConfig(config);
     }
 
     private void playStreamWithConfig(StreamConfig config) {
+        // Another video started: a running capture must not take over later
+        if (!deliveringCapture) stopHiddenCapture();
         hideErrorHud();
         updatePlayerTitle();
 
@@ -10109,6 +10126,12 @@ private void buildCustomControls() {
             toast("Please enter a stream URL");
             return;
         }
+        if (HiddenCapture.hasCaptureMark(rawInput)) {
+            hideNetworkStreamPage();
+            hideEpisodeButtons();
+            startHiddenCapture(rawInput);
+            return;
+        }
 
         // Full NSPlayer style parsing (extracts url, drmScheme, drmLicense, headers)
         StreamConfig config = parseStreamInput(rawInput);
@@ -11865,8 +11888,119 @@ private void buildCustomControls() {
         playStream();
     }
 
+    // ==========================================
+    // HIDDEN CAPTURE (<Capture> links)
+    // ==========================================
+
+    private void startHiddenCapture(String rawInput) {
+        String page = HiddenCapture.stripCaptureMark(rawInput);
+        int pipe = page.indexOf('|');
+        if (pipe > 0) page = page.substring(0, pipe).trim();
+        if (page.isEmpty()) {
+            toast("Enter a Video URL first");
+            return;
+        }
+        hideErrorHud();
+        try {
+            if (player != null) {
+                player.stop();
+                player.clearMediaItems();
+            }
+        } catch (Throwable ignored) {}
+        if (isMiniPlayerActive) {
+            exitInAppMiniPlayer();
+        }
+        if (playerContainer != null) {
+            playerContainer.setVisibility(View.VISIBLE);
+            updatePipParams();
+        }
+        if (inputScroll != null && !isMiniPlayerActive) {
+            inputScroll.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 0.75f));
+        }
+        if (isTelevision() && !fullscreen) {
+            toggleFullscreen();
+        }
+        showCaptureHud();
+        if (captureHolder == null) return;
+        if (hiddenCapture == null) {
+            hiddenCapture = new HiddenCapture(this, captureHolder, new HiddenCapture.Listener() {
+                @Override
+                public void onFound(String url, Map<String, String> headers) {
+                    hideCaptureHud();
+                    if (playerContainer == null || playerContainer.getVisibility() != View.VISIBLE) return;
+                    StreamConfig config = new StreamConfig();
+                    config.url = url;
+                    config.headers.putAll(headers);
+                    streamAutoRetried = false;
+                    lastStartedStreamUrl = "";
+                    deliveringCapture = true;
+                    try { playStreamWithConfig(config); } finally { deliveringCapture = false; }
+                }
+
+                @Override
+                public void onFailed() {
+                    hideCaptureHud();
+                    if (playerContainer != null && playerContainer.getVisibility() == View.VISIBLE) {
+                        showErrorHud("Video not found. Try another link.");
+                    }
+                }
+            });
+        }
+        hiddenCapture.start(page);
+    }
+
+    private void stopHiddenCapture() {
+        hideCaptureHud();
+        if (hiddenCapture != null && hiddenCapture.isRunning()) hiddenCapture.stop();
+    }
+
+    /** Centre card on the player: spinner + "Capturing..." until the video link is found. */
+    private void showCaptureHud() {
+        if (playerContainer == null) return;
+        if (captureHud == null) {
+            captureHud = new LinearLayout(this);
+            captureHud.setOrientation(LinearLayout.VERTICAL);
+            captureHud.setGravity(Gravity.CENTER);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setShape(GradientDrawable.RECTANGLE);
+            bg.setColor(RasTheme.v(Color.argb(220, 18, 22, 28)));
+            bg.setCornerRadius(dp(16));
+            bg.setStroke(dp(1), RasTheme.v(Color.argb(60, 255, 255, 255)));
+            captureHud.setBackground(bg);
+            captureHud.setPadding(dp(22), dp(16), dp(22), dp(14));
+            ProgressBar spin = new ProgressBar(this);
+            spin.setIndeterminate(true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                spin.setIndeterminateTintList(ColorStateList.valueOf(RasTheme.c(Color.rgb(85, 194, 255))));
+            }
+            captureHud.addView(spin, new LinearLayout.LayoutParams(dp(40), dp(40)));
+            TextView t = new TextView(this);
+            t.setText("Capturing...");
+            t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            t.setTextColor(RasTheme.v(Color.WHITE));
+            t.setTypeface(null, android.graphics.Typeface.BOLD);
+            t.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
+            tp.topMargin = dp(8);
+            captureHud.addView(t, tp);
+            captureHud.setClickable(false);
+            playerContainer.addView(captureHud, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        }
+        captureHud.setVisibility(View.VISIBLE);
+        captureHud.bringToFront();
+        if (bufferingProgress != null) bufferingProgress.setVisibility(View.GONE);
+    }
+
+    private void hideCaptureHud() {
+        if (captureHud != null) captureHud.setVisibility(View.GONE);
+    }
+
     @Override
     protected void onDestroy() {
+        if (hiddenCapture != null) {
+            try { hiddenCapture.destroy(); } catch (Throwable ignored) {}
+            hiddenCapture = null;
+        }
         if (isFloatingOverlayShowing()) {
             try {
                 floatingOverlay.hide();

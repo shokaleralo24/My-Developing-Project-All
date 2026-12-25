@@ -65,6 +65,9 @@ android {
 dependencies {
     def media3_version = '1.11.1'
 
+    // WebView compat (hidden capture browser)
+    implementation 'androidx.webkit:webkit:1.14.0'
+
     // AndroidX AppCompat
     implementation 'androidx.appcompat:appcompat:1.7.1'
 

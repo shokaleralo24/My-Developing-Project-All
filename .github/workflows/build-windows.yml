@@ -14,11 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # ZIP ২৫ MB-এর বেশি হয় (LibVLC), তাই Cloudflare-এ রাখা যায় না;
-  # public repo-র Release-এ রাখা হয়, rasvibe.xyz/RasVibe Windows.zip সেখানে পাঠায়
+  # Installer ২৫ MB-এর বেশি হয় (LibVLC), তাই Cloudflare-এ রাখা যায় না;
+  # public repo-র Release-এ রাখা হয়, rasvibe.xyz/RasVibe Windows Setup.exe (আর পুরোনো .zip লিংক) সেখানে পাঠায়
   PUBLIC_REPO: shokaleralo24/RasVibe-App-All-Data
   RELEASE_TAG: windows
-  ASSET: RasVibe-Windows.zip
+  ASSET: RasVibe-Windows-Setup.exe
 
 jobs:
   build:
@@ -41,22 +41,25 @@ jobs:
           dotnet publish src/RasVibe/RasVibe.csproj -c Release -r win-x64 --self-contained true `
             -p:PublishSingleFile=false -p:FileVersion=2.0.1.$env:GITHUB_RUN_NUMBER -o publish/RasVibe
 
-      - name: Make ZIP
+      - name: Make installer (one Setup .exe)
         run: |
-          New-Item -ItemType Directory -Force output | Out-Null
-          7z a -tzip -mx=9 "output/$env:ASSET" ./publish/RasVibe | Out-Null
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          if (-not (Test-Path $iscc)) { throw "Inno Setup not found" }
+          & $iscc /Qp "/DAppVersion=2.0.1.$env:GITHUB_RUN_NUMBER" installer/RasVibe.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
           $s = (Get-Item "output/$env:ASSET").Length
-          "ZIP size: {0:N1} MB" -f ($s / 1MB)
+          "Installer size: {0:N1} MB" -f ($s / 1MB)
 
-      - name: Upload ZIP
+      - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: RasVibe Windows ZIP
-          path: RasVibe Windows Version App/output/RasVibe-Windows.zip
+          name: RasVibe Windows Setup
+          path: RasVibe Windows Version App/output/RasVibe-Windows-Setup.exe
           if-no-files-found: error
 
   publish:
-    # ZIP release-এ তুলে website-এ তারিখ লেখে, তারপর website deploy চালায়
+    # Installer release-এ তুলে website-এ তারিখ লেখে, তারপর website deploy চালায়
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -69,10 +72,10 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Download ZIP
+      - name: Download installer
         uses: actions/download-artifact@v4
         with:
-          name: RasVibe Windows ZIP
+          name: RasVibe Windows Setup
           path: win-out
 
       - name: Upload to public release
@@ -88,7 +91,7 @@ jobs:
           fi
           gh release upload "$RELEASE_TAG" "win-out/$ASSET" -R "$PUBLIC_REPO" --clobber
           gh release edit "$RELEASE_TAG" -R "$PUBLIC_REPO" \
-            --notes "RasVibe Windows build #$GITHUB_RUN_NUMBER ($(date -u +%F)). ZIP খুলে RasVibe.exe চালান।"
+            --notes "RasVibe Windows build #$GITHUB_RUN_NUMBER ($(date -u +%F)). RasVibe-Windows-Setup.exe চালিয়ে ইনস্টল করুন।"
 
       - name: Record update in website folder
         run: |

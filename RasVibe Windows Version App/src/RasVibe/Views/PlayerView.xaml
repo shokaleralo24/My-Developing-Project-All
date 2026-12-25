@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+             xmlns:c="clr-namespace:RasVibe.Controls"
              Background="Black">
   <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name="SideCol" Width="260"/></Grid.ColumnDefinitions>
@@ -9,6 +10,14 @@
       <Grid>
         <TextBlock x:Name="StatusText" HorizontalAlignment="Center" VerticalAlignment="Center"
                    Foreground="{StaticResource Muted}" FontSize="15" TextWrapping="Wrap" MaxWidth="520" TextAlignment="Center"/>
+        <!-- Capturing card: only a spinner, no links or statuses -->
+        <Border x:Name="CaptureCard" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="#DC12161C" CornerRadius="16" BorderBrush="#3CFFFFFF" BorderThickness="1" Padding="26,18,26,14">
+          <StackPanel>
+            <c:Spinner Width="40" Height="40" HorizontalAlignment="Center"/>
+            <TextBlock Text="Capturing..." Foreground="White" FontSize="14" FontWeight="Bold" Margin="0,8,0,0" HorizontalAlignment="Center"/>
+          </StackPanel>
+        </Border>
         <Border VerticalAlignment="Bottom" Background="#AA090D16" Padding="14,8">
           <DockPanel>
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">

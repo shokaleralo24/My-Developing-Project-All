@@ -22,18 +22,23 @@ public partial class PlayerView : UserControl, IDisposable
     private int _stallTicks;
     private bool _full, _disposed;
     private CancellationTokenSource _cts = new();
+    private bool _direct;          // relay failed for this server: try LibVLC directly
+    private bool _usingRelay;
 
     public PlayerView(string title, List<StreamOption> streams)
     {
         InitializeComponent();
         _streams = streams;
+        // Any link ending with <Capture> (also from playlists / single channels) goes to the hidden browser
+        foreach (var st in _streams)
+            if (WebCapture.HasCaptureMark(st.Url)) { st.Url = WebCapture.StripCaptureMark(st.Url); st.NeedsCapture = true; }
         TitleText.Text = title;
-        _vlc ??= new LibVLC("--no-video-title-show", "--network-caching=3000", "--adaptive-logic=highest");
+        _vlc ??= new LibVLC("--no-video-title-show", "--network-caching=3000", "--adaptive-logic=highest", "--http-reconnect");
         _player = new MediaPlayer(_vlc) { EnableHardwareDecoding = true };
         Video.MediaPlayer = _player;
-        _player.EncounteredError += (_, _) => Dispatcher.BeginInvoke(() => NextServer("Stream error"));
+        _player.EncounteredError += (_, _) => Dispatcher.BeginInvoke(() => OnStreamError("Stream error"));
         _player.EndReached += (_, _) => Dispatcher.BeginInvoke(() => { if (_player.Length <= 0) NextServer("Stream ended"); });
-        _player.Playing += (_, _) => Dispatcher.BeginInvoke(() => StatusText.Text = "");
+        _player.Playing += (_, _) => Dispatcher.BeginInvoke(() => { StatusText.Text = ""; CaptureCard.Visibility = Visibility.Collapsed; });
 
         _watchdog = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _watchdog.Tick += (_, _) => CheckStall();
@@ -44,12 +49,18 @@ public partial class PlayerView : UserControl, IDisposable
         KeyDown += OnKey;
     }
 
-    private async Task PlayAsync(int index)
+    private StreamOption? _captured;
+    private int _capturedFor = -1;
+
+    private async Task PlayAsync(int index, bool keepMode = false)
     {
         _cts.Cancel(); _cts = new CancellationTokenSource();
         var ct = _cts.Token;
+        if (index != _index || !keepMode) { _direct = false; }
+        if (index != _index) { _captured = null; _capturedFor = -1; }
         _index = index; _lastTime = -1; _stallTicks = 0;
         var s = _streams[index];
+        CaptureCard.Visibility = Visibility.Collapsed;
         StatusText.Text = $"Loading {s.Label}...";
 
         if (s.LicenseType != null)
@@ -58,20 +69,60 @@ public partial class PlayerView : UserControl, IDisposable
         var target = s;
         if (s.NeedsCapture)
         {
-            StatusText.Text = "Finding stream...";
-            target = await CaptureResolver.ResolveAsync(s, ct) ?? s;
-            if (ct.IsCancellationRequested) return;
+            if (_captured != null && _capturedFor == index) target = _captured;
+            else
+            {
+                // Hidden browser finds the real video; only the "Capturing..." card is shown
+                StatusText.Text = "";
+                CaptureCard.Visibility = Visibility.Visible;
+                try { _player.Stop(); } catch { }
+                var found = await WebCapture.CaptureAsync(s.Url, ct);
+                if (ct.IsCancellationRequested || _disposed) return;
+                found ??= await CaptureResolver.ResolveAsync(s, ct); // old page-text search as a fallback
+                if (ct.IsCancellationRequested || _disposed) return;
+                if (found == null || found.NeedsCapture || found.Url == s.Url)
+                {
+                    CaptureCard.Visibility = Visibility.Collapsed;
+                    NextServer("Capture found nothing");
+                    return;
+                }
+                foreach (var h in s.Headers) if (!found.Headers.ContainsKey(h.Key)) found.Headers[h.Key] = h.Value;
+                _captured = found; _capturedFor = index;
+                target = found;
+            }
         }
 
-        var media = new Media(_vlc!, new Uri(target.Url));
-        if (target.Headers.TryGetValue("User-Agent", out var ua)) media.AddOption(":http-user-agent=" + ua);
-        else media.AddOption(":http-user-agent=" + Net.BrowserUA);
-        if (target.Headers.TryGetValue("Referer", out var re)) media.AddOption(":http-referrer=" + re);
+        var headers = new Dictionary<string, string>(target.Headers, StringComparer.OrdinalIgnoreCase);
+        if (!headers.ContainsKey("User-Agent")) headers["User-Agent"] = Net.BrowserUA;
+        // Through the local relay: full headers (Origin, Cookie...) + Windows TLS for every HLS part
+        _usingRelay = !_direct && StreamProxy.CanRelay(target.Url);
+        var playUrl = _usingRelay ? StreamProxy.Wrap(target.Url, headers) : target.Url;
+
+        Media media;
+        try { media = new Media(_vlc!, new Uri(playUrl)); }
+        catch (Exception ex) { Log.Write("Bad link: " + ex.Message); NextServer("Bad link"); return; }
+        media.AddOption(":http-user-agent=" + headers["User-Agent"]);
+        if (headers.TryGetValue("Referer", out var re)) media.AddOption(":http-referrer=" + re);
         foreach (var o in target.VlcOptions) media.AddOption(o);
         media.AddOption(":network-caching=3000");
+        media.AddOption(":http-reconnect");
         _player.Play(media);
         media.Dispose();
         _watchdog.Start();
+    }
+
+    /// <summary>Error: first try the same server without the relay, then the next server.</summary>
+    private void OnStreamError(string why)
+    {
+        if (_disposed) return;
+        if (_usingRelay && !_direct && _streams.Count > 0)
+        {
+            Log.Write($"{why} through relay, trying direct");
+            _direct = true;
+            _ = PlayAsync(_index, keepMode: true);
+            return;
+        }
+        NextServer(why);
     }
 
     /// <summary>Video time not moving for ~12s while "playing" = stalled: reconnect once, then next server.</summary>
@@ -81,12 +132,13 @@ public partial class PlayerView : UserControl, IDisposable
         var t = _player.Time;
         if (t == _lastTime) _stallTicks++; else _stallTicks = 0;
         _lastTime = t;
-        if (_stallTicks == 6) { Log.Write("Stall, reconnecting"); _ = PlayAsync(_index); }
+        if (_stallTicks == 6) { Log.Write("Stall, reconnecting"); _ = PlayAsync(_index, keepMode: true); }
     }
 
     private void NextServer(string why)
     {
         Log.Write($"{why}: {_streams.ElementAtOrDefault(_index)?.Url}");
+        CaptureCard.Visibility = Visibility.Collapsed;
         if (_index + 1 < _streams.Count) ServerList.SelectedIndex = _index + 1;
         else { _watchdog.Stop(); StatusText.Text = "This stream is not working right now. Try another server."; }
     }
