@@ -153,10 +153,26 @@ export default {
     const APK_MAP = { "/rasvibe.apk": MOBILE_APK, "/rasvibe mobile.apk": MOBILE_APK, "/rasvibe-tv.apk": TV_APK, "/rasvibe tv.apk": TV_APK };
     let apkKey = "";
     try { apkKey = decodeURIComponent(url.pathname).toLowerCase(); } catch (e) {}
-    // Windows ZIP ২৫ MB-এর বেশি, তাই public repo-র Release-এ থাকে; এখান থেকে সেখানে পাঠানো হয়
-    // পুরোনো .zip লিংকও এখন installer দেয়
+    // Windows installer ২৫ MB-এর বেশি, তাই public repo-র Release-এ থাকে।
+    // Redirect না করে Worker নিজেই ফাইলটা stream করে দেয়: ব্যবহারকারী শুধু rasvibe.xyz-এর লিংক দেখে,
+    // GitHub-এর কোনো লিংক দেখা যায় না। Range (resume) সাপোর্ট আছে। পুরোনো .zip/.exe লিংকও installer দেয়।
     if (["/rasvibe windows setup.exe", "/rasvibe-windows-setup.exe", "/rasvibe windows.exe", "/rasvibe windows.zip", "/rasvibe-windows.zip", "/windows"].includes(apkKey)) {
-      return Response.redirect("https://github.com/shokaleralo24/RasVibe-App-All-Data/releases/download/windows/RasVibe-Windows-Setup.exe", 302);
+      if (apkKey !== "/rasvibe windows setup.exe") {
+        return Response.redirect(`https://${HOST}/RasVibe%20Windows%20Setup.exe`, 302);
+      }
+      if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
+      const fwd = new Headers({ "user-agent": "RasVibe-Site" });
+      const range = request.headers.get("range");
+      if (range) fwd.set("range", range);
+      const up = await fetch("https://github.com/shokaleralo24/RasVibe-App-All-Data/releases/download/windows/RasVibe-Windows-Setup.exe",
+        { method: request.method, headers: fwd, redirect: "follow" });
+      if (!up.ok && up.status !== 206) return new Response("Download is not available right now. Please try again later.", { status: 502, headers: { "content-type": "text/plain; charset=utf-8" } });
+      const out = new Headers();
+      for (const k of ["content-length", "content-range", "accept-ranges", "last-modified", "etag"]) { const v = up.headers.get(k); if (v) out.set(k, v); }
+      out.set("content-type", "application/vnd.microsoft.portable-executable");
+      out.set("content-disposition", 'attachment; filename="RasVibe Windows Setup.exe"');
+      out.set("cache-control", "no-store");
+      return new Response(request.method === "HEAD" ? null : up.body, { status: up.status, headers: out });
     }
     const apkList = APK_MAP[apkKey];
     if (apkList && (request.method === "GET" || request.method === "HEAD")) {

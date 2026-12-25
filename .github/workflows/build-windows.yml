@@ -98,8 +98,8 @@ jobs:
           set -e
           f="All Website/site/windows.json"
           size=$(stat -c%s "win-out/$ASSET")
-          printf '{"version":"2.0.1","build":%s,"size":%s,"updated":"%s","url":"https://github.com/%s/releases/download/%s/%s"}\n' \
-            "$GITHUB_RUN_NUMBER" "$size" "$(date -u +%FT%TZ)" "$PUBLIC_REPO" "$RELEASE_TAG" "$ASSET" > "$f"
+          printf '{"version":"2.0.1","build":%s,"size":%s,"updated":"%s","url":"https://rasvibe.xyz/RasVibe%%20Windows%%20Setup.exe"}\n' \
+            "$GITHUB_RUN_NUMBER" "$size" "$(date -u +%FT%TZ)" > "$f"
           cat "$f"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
