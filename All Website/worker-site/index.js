@@ -153,6 +153,10 @@ export default {
     const APK_MAP = { "/rasvibe.apk": MOBILE_APK, "/rasvibe mobile.apk": MOBILE_APK, "/rasvibe-tv.apk": TV_APK, "/rasvibe tv.apk": TV_APK };
     let apkKey = "";
     try { apkKey = decodeURIComponent(url.pathname).toLowerCase(); } catch (e) {}
+    // Windows ZIP ২৫ MB-এর বেশি, তাই public repo-র Release-এ থাকে; এখান থেকে সেখানে পাঠানো হয়
+    if (["/rasvibe windows.zip", "/rasvibe-windows.zip", "/windows"].includes(apkKey)) {
+      return Response.redirect("https://github.com/shokaleralo24/RasVibe-App-All-Data/releases/download/windows/RasVibe-Windows.zip", 302);
+    }
     const apkList = APK_MAP[apkKey];
     if (apkList && (request.method === "GET" || request.method === "HEAD")) {
       for (const p of apkList) {

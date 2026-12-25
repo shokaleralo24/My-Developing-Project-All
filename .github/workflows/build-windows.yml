@@ -1,0 +1,113 @@
+name: Build RasVibe Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'RasVibe Windows Version App/**'
+      - '.github/workflows/build-windows.yml'
+
+concurrency:
+  group: build-windows
+  cancel-in-progress: true
+
+env:
+  # ZIP ২৫ MB-এর বেশি হয় (LibVLC), তাই Cloudflare-এ রাখা যায় না;
+  # public repo-র Release-এ রাখা হয়, rasvibe.xyz/RasVibe Windows.zip সেখানে পাঠায়
+  PUBLIC_REPO: shokaleralo24/RasVibe-App-All-Data
+  RELEASE_TAG: windows
+  ASSET: RasVibe-Windows.zip
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: RasVibe Windows Version App
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish
+        run: |
+          dotnet publish src/RasVibe/RasVibe.csproj -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=false -p:FileVersion=2.0.1.$env:GITHUB_RUN_NUMBER -o publish/RasVibe
+
+      - name: Make ZIP
+        run: |
+          New-Item -ItemType Directory -Force output | Out-Null
+          7z a -tzip -mx=9 "output/$env:ASSET" ./publish/RasVibe | Out-Null
+          $s = (Get-Item "output/$env:ASSET").Length
+          "ZIP size: {0:N1} MB" -f ($s / 1MB)
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: RasVibe Windows ZIP
+          path: RasVibe Windows Version App/output/RasVibe-Windows.zip
+          if-no-files-found: error
+
+  publish:
+    # ZIP release-এ তুলে website-এ তারিখ লেখে, তারপর website deploy চালায়
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download ZIP
+        uses: actions/download-artifact@v4
+        with:
+          name: RasVibe Windows ZIP
+          path: win-out
+
+      - name: Upload to public release
+        env:
+          GH_TOKEN: ${{ secrets.WEBSITE_TOKEN }}
+        run: |
+          set -e
+          [ -n "$GH_TOKEN" ] || { echo "::error::Secret WEBSITE_TOKEN নেই"; exit 1; }
+          if ! gh release view "$RELEASE_TAG" -R "$PUBLIC_REPO" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" -R "$PUBLIC_REPO" --title "RasVibe Windows" \
+              --notes "RasVibe Windows version" --latest=false
+          fi
+          gh release upload "$RELEASE_TAG" "win-out/$ASSET" -R "$PUBLIC_REPO" --clobber
+          gh release edit "$RELEASE_TAG" -R "$PUBLIC_REPO" \
+            --notes "RasVibe Windows build #$GITHUB_RUN_NUMBER ($(date -u +%F)). ZIP খুলে RasVibe.exe চালান।"
+
+      - name: Record update in website folder
+        run: |
+          set -e
+          f="All Website/site/windows.json"
+          size=$(stat -c%s "win-out/$ASSET")
+          printf '{"version":"2.0.1","build":%s,"size":%s,"updated":"%s","url":"https://github.com/%s/releases/download/%s/%s"}\n' \
+            "$GITHUB_RUN_NUMBER" "$size" "$(date -u +%FT%TZ)" "$PUBLIC_REPO" "$RELEASE_TAG" "$ASSET" > "$f"
+          cat "$f"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$f"
+          git commit -m "Windows build #$GITHUB_RUN_NUMBER → website"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin main && git push origin HEAD:main; then echo "Pushed"; exit 0; fi
+            sleep $((i*5))
+          done
+          echo "::error::Could not push to main"; exit 1
+
+      - name: Deploy website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-website.yml --ref main

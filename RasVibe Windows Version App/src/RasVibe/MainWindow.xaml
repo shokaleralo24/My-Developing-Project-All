@@ -1,0 +1,134 @@
+<Window x:Class="RasVibe.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:RasVibe.Controls"
+        Title="RasVibe" Width="1280" Height="800" MinWidth="900" MinHeight="560"
+        Icon="pack://application:,,,/Assets/icon.ico"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}"
+        Foreground="{StaticResource Text}" FontFamily="{StaticResource UiFont}"
+        WindowStyle="None" ResizeMode="CanResize">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="38" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+  </WindowChrome.WindowChrome>
+  <Grid x:Name="RootGrid">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="38"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <!-- Custom title bar -->
+    <Grid x:Name="TitleBar" Background="{StaticResource Bg}">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+        <Button x:Name="BackButton" Style="{StaticResource TitleBarButton}" Content="&#xE72B;"
+                Visibility="Collapsed" Click="Back_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Back (Esc)"/>
+        <Border Width="20" Height="20" CornerRadius="5" Margin="6,0,0,0">
+          <Border.Background><ImageBrush ImageSource="pack://application:,,,/Assets/icon.png"/></Border.Background>
+        </Border>
+        <TextBlock Text="RasVibe" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True">
+        <Button Style="{StaticResource TitleBarButton}" Content="&#xE72C;" Click="Reload_Click" ToolTip="Reload (F5)"/>
+        <Button Style="{StaticResource TitleBarButton}" Content="&#xE921;" Click="Min_Click"/>
+        <Button Style="{StaticResource TitleBarButton}" Content="&#xE922;" Click="Max_Click"/>
+        <Button Style="{StaticResource TitleBarButton}" Content="&#xE8BB;" Click="Close_Click"/>
+      </StackPanel>
+    </Grid>
+
+    <ContentControl x:Name="Host" Grid.Row="1" Focusable="False"/>
+
+    <!-- ===== Side menu (#sideMenu) ===== -->
+    <Grid x:Name="SideOverlay" Grid.Row="1" Visibility="Collapsed" Background="#8C000000" MouseLeftButtonDown="SideOverlay_MouseDown">
+      <Border x:Name="SideMenu" Width="320" HorizontalAlignment="Left" Background="{StaticResource MenuBg}"
+              BorderBrush="{StaticResource MenuLine}" BorderThickness="0,0,1,0" MouseLeftButtonDown="SideMenu_MouseDown">
+        <Border.RenderTransform><TranslateTransform x:Name="SideShift" X="0"/></Border.RenderTransform>
+        <DockPanel>
+          <!-- head -->
+          <Border DockPanel.Dock="Top" BorderBrush="{StaticResource MenuLine}" BorderThickness="0,0,0,1" Padding="14,16">
+            <StackPanel Orientation="Horizontal">
+              <Button Style="{StaticResource TitleBarButton}" Width="36" Height="36" FontSize="16" Content="&#xE700;" Foreground="{StaticResource Text}" Click="CloseMenu_Click" ToolTip="Hide menu"/>
+              <Border Width="46" Height="46" CornerRadius="12" Margin="8,0,10,0">
+                <Border.Background><ImageBrush ImageSource="pack://application:,,,/Assets/icon.png"/></Border.Background>
+              </Border>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="RasVibe" FontSize="19" FontWeight="ExtraBold"/>
+                <TextBlock x:Name="MenuVersion" FontSize="12" Foreground="{StaticResource Muted}"/>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <!-- bottom: Downloads (.sm-bottom) -->
+          <Button DockPanel.Dock="Bottom" Style="{StaticResource MenuItemButton}" Margin="8" Background="{StaticResource MenuCard}" BorderBrush="{StaticResource MenuLine}" Click="MenuItem_Click" Tag="downloads">
+            <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource MenuIcon}" Text="&#x2B07;"/><TextBlock Text="Downloads" VerticalAlignment="Center"/></StackPanel>
+          </Button>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="8">
+              <Button Style="{StaticResource MenuItemButton}" Click="MenuItem_Click" Tag="home">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource MenuIcon}" Text="&#x2302;"/><TextBlock Text="Home" VerticalAlignment="Center"/></StackPanel>
+              </Button>
+              <Button Style="{StaticResource MenuItemButton}" Click="MenuItem_Click" Tag="favs">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource MenuIcon}" Text="&#x2605;"/><TextBlock Text="Favorites" VerticalAlignment="Center"/></StackPanel>
+              </Button>
+              <Button Style="{StaticResource MenuItemButton}" Click="MenuItem_Click" Tag="history">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource MenuIcon}" Text="&#x23F1;"/><TextBlock Text="Watch Video History" VerticalAlignment="Center"/></StackPanel>
+              </Button>
+              <Button Style="{StaticResource MenuItemButton}" Click="MenuItem_Click" Tag="network">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource MenuIcon}" Text="&#x1F310;"/><TextBlock Text="Network Stream" VerticalAlignment="Center"/></StackPanel>
+              </Button>
+              <Button Style="{StaticResource MenuItemButton}" Click="MenuItem_Click" Tag="openfile">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource MenuIcon}" Text="&#x1F4C1;"/><TextBlock Text="Open video file" VerticalAlignment="Center"/></StackPanel>
+              </Button>
+              <Button Style="{StaticResource MenuItemButton}" Click="MenuItem_Click" Tag="settings">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource MenuIcon}" Text="&#x2699;"/><TextBlock Text="Settings" VerticalAlignment="Center"/></StackPanel>
+              </Button>
+              <Button Style="{StaticResource MenuItemButton}" Click="MenuItem_Click" Tag="reload">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource MenuIcon}" Text="&#x21BB;"/><TextBlock Text="Reload Web Content" VerticalAlignment="Center"/></StackPanel>
+              </Button>
+              <Button Style="{StaticResource MenuItemButton}" Click="MenuItem_Click" Tag="about">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource MenuIcon}" Text="&#x24D8;"/><TextBlock Text="Copyright &amp; Disclaimer" VerticalAlignment="Center"/></StackPanel>
+              </Button>
+              <!-- social (.sm-social), links from Firebase "Social media" -->
+              <StackPanel Orientation="Horizontal" Margin="14,14,0,0">
+                <Button Style="{StaticResource SocialButton}" Background="#1877F2" Tag="Facebook" Click="Social_Click" ToolTip="Facebook">
+                  <TextBlock Text="f" FontSize="22" FontWeight="Bold" FontFamily="Segoe UI"/>
+                </Button>
+                <Button Style="{StaticResource SocialButton}" Background="#229ED9" Tag="Telegram" Click="Social_Click" ToolTip="Telegram">
+                  <TextBlock Text="&#xE724;" FontFamily="{StaticResource IconFont}" FontSize="17"/>
+                </Button>
+                <Button Style="{StaticResource SocialButton}" Background="#25D366" Tag="WhatsApp" Click="Social_Click" ToolTip="WhatsApp">
+                  <TextBlock Text="&#xE717;" FontFamily="{StaticResource IconFont}" FontSize="17"/>
+                </Button>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
+
+    <!-- ===== Splash (#splash) ===== -->
+    <Grid x:Name="Splash" Grid.RowSpan="2">
+      <Grid.Background>
+        <RadialGradientBrush Center="0.5,0.4" GradientOrigin="0.5,0.4" RadiusX="0.7" RadiusY="0.7">
+          <GradientStop Color="#1C2740" Offset="0"/>
+          <GradientStop Color="#0B101B" Offset="1"/>
+        </RadialGradientBrush>
+      </Grid.Background>
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Border Width="132" Height="132" CornerRadius="30" HorizontalAlignment="Center">
+          <Border.Background><ImageBrush ImageSource="pack://application:,,,/Assets/icon.png"/></Border.Background>
+          <Border.Effect><DropShadowEffect BlurRadius="50" ShadowDepth="18" Direction="270" Opacity="0.55"/></Border.Effect>
+        </Border>
+        <TextBlock Text="RasVibe" FontSize="34" FontWeight="ExtraBold" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+        <TextBlock Text="Video Player" FontSize="15" Foreground="#9FB0C8" HorizontalAlignment="Center" Margin="0,6,0,22"/>
+        <c:Spinner x:Name="SplashSpinner" Width="34" Height="34" HorizontalAlignment="Center"/>
+      </StackPanel>
+      <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,26">
+        <TextBlock x:Name="SplashVersion" FontSize="13" Foreground="#9FB0C8" HorizontalAlignment="Center"/>
+        <TextBlock Text="Thank you for choosing RasVibe" FontSize="13" Foreground="#9FB0C8" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+      </StackPanel>
+      <!-- the title bar stays usable during the splash -->
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" WindowChrome.IsHitTestVisibleInChrome="True">
+        <Button Style="{StaticResource TitleBarButton}" Content="&#xE921;" Click="Min_Click"/>
+        <Button Style="{StaticResource TitleBarButton}" Content="&#xE8BB;" Click="Close_Click"/>
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Window>

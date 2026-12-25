@@ -27,7 +27,7 @@
 <meta name="twitter:image" content="https://rasvibe.xyz/og-cover.jpg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "RasVibe", "alternateName": "RasVibe App", "url": "https://rasvibe.xyz/"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "RasVibe", "url": "https://rasvibe.xyz/", "logo": "https://rasvibe.xyz/logo.png", "email": "raselahomed467@gmail.com", "sameAs": ["https://www.facebook.com/share/191Zd3duwV/", "https://t.me/Top_Sports_Live", "https://whatsapp.com/channel/0029VbEZov4KAwEqeHBqS53g"]}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "RasVibe", "alternateName": "RasVibe App", "url": "https://rasvibe.xyz/", "downloadUrl": ["https://rasvibe.xyz/RasVibe%20Mobile.apk", "https://rasvibe.xyz/RasVibe%20TV.apk"], "image": "https://rasvibe.xyz/logo.png", "operatingSystem": "Android, Android TV", "applicationCategory": "EntertainmentApplication", "inLanguage": ["bn", "en"], "description": "RasVibe — free Android app for movies, live TV channels and live sports (cricket, football). Works on Android phones and Android Smart TV. 4K video, Dolby Digital, Dolby Digital Plus, Dolby TrueHD and DTS audio, offline downloads.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "RasVibe", "alternateName": "RasVibe App", "url": "https://rasvibe.xyz/", "downloadUrl": ["https://rasvibe.xyz/RasVibe%20Mobile.apk", "https://rasvibe.xyz/RasVibe%20TV.apk", "https://rasvibe.xyz/RasVibe%20Windows.zip"], "image": "https://rasvibe.xyz/logo.png", "operatingSystem": "Android, Android TV, Windows", "applicationCategory": "EntertainmentApplication", "inLanguage": ["bn", "en"], "description": "RasVibe — free Android app for movies, live TV channels and live sports (cricket, football). Works on Android phones and Android Smart TV. 4K video, Dolby Digital, Dolby Digital Plus, Dolby TrueHD and DTS audio, offline downloads.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "RasVibe অ্যাপ কি ফ্রি?", "acceptedAnswer": {"@type": "Answer", "text": "হ্যাঁ, RasVibe সম্পূর্ণ ফ্রি। এই পেজ থেকে APK ডাউনলোড করে সরাসরি ইনস্টল করা যায়।"}}, {"@type": "Question", "name": "RasVibe কি স্মার্ট টিভিতে চলে?", "acceptedAnswer": {"@type": "Answer", "text": "হ্যাঁ। অ্যান্ড্রয়েড স্মার্ট টিভি ও অ্যান্ড্রয়েড টিভি বক্সে চলে, রিমোট দিয়েই পুরো অ্যাপ চালানো যায়।"}}, {"@type": "Question", "name": "কোন কোন অডিও ফরম্যাট চলে?", "acceptedAnswer": {"@type": "Answer", "text": "Dolby Digital (AC-3), Dolby Digital Plus (E-AC-3), Dolby TrueHD, DTS ও DTS-HD সারাউন্ড অডিও, আর AAC, MP3, Opus, FLAC ও Vorbis।"}}, {"@type": "Question", "name": "ভিডিও কোয়ালিটি কত পর্যন্ত?", "acceptedAnswer": {"@type": "Answer", "text": "ডিভাইস সাপোর্ট করলে 4K UHD পর্যন্ত। H.264, H.265 (HEVC), VP9 ও AV1 ভিডিও, আর HLS ও DASH স্ট্রিমিং চলে।"}}, {"@type": "Question", "name": "আইফোন বা কম্পিউটারে কি চলবে?", "acceptedAnswer": {"@type": "Answer", "text": "এখন অ্যান্ড্রয়েড মোবাইল ও অ্যান্ড্রয়েড টিভিতে চলে। কম্পিউটার ও আইফোনের অ্যাপ তৈরি হচ্ছে, শীঘ্রই আসছে।"}}]}</script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
@@ -103,6 +103,7 @@
   .btn-primary{color:#fff;background:linear-gradient(135deg,var(--accent2),var(--accent));
     box-shadow:0 10px 25px rgba(229,9,20,.35)}
   .btn-ghost{color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--line)}
+  .dl-date{margin:6px 0 0;font-size:12.5px;color:var(--muted);text-align:center;min-height:1em}
   .btn[disabled]{filter:grayscale(.4) brightness(.8);pointer-events:none}
 
   .fallback{display:none;margin-top:16px;padding:16px;border-radius:16px;background:#0d0f15;border:1px dashed rgba(255,255,255,.15);
@@ -220,17 +221,25 @@
         <span class="ver hidden" id="appVer"></span>
         <span>Android</span>
         <span data-i18n="tvMeta">Smart TV</span>
+        <span>Windows</span>
         <span data-i18n="free">ফ্রি</span>
       </div>
       <a class="btn btn-primary" id="homeDl" href="/RasVibe%20Mobile.apk" download>
         <svg viewBox="0 0 24 24"><path d="M17 1H7a2 2 0 00-2 2v18a2 2 0 002 2h10a2 2 0 002-2V3a2 2 0 00-2-2zm0 18H7V5h10z"/></svg>
         <span data-i18n="dlMobile">মোবাইল ভার্সন ডাউনলোড করুন</span>
       </a>
+      <p class="dl-date" data-dl="mobile"></p>
       <a class="btn btn-primary" id="homeDlTv" href="/RasVibe%20TV.apk" download>
         <svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 00-2 2v12a2 2 0 002 2h5v2h8v-2h5a2 2 0 002-2V5a2 2 0 00-2-2zm0 14H3V5h18z"/></svg>
         <span data-i18n="dlTv">টিভি ভার্সন ডাউনলোড করুন</span>
       </a>
-      <p class="small-note" data-i18n="apkNote">APK ফাইল · সরাসরি ইনস্টল করুন</p>
+      <p class="dl-date" data-dl="tv"></p>
+      <a class="btn btn-primary" id="homeDlWin" href="/RasVibe%20Windows.zip" download>
+        <svg viewBox="0 0 24 24"><path d="M3 5.5l7.5-1v7H3zm8.5-1.2L21 3v8.5h-9.5zM3 12.5h7.5v7l-7.5-1zm8.5 0H21V21l-9.5-1.3z"/></svg>
+        <span data-i18n="dlWin">উইন্ডোজ ভার্সন ডাউনলোড করুন</span>
+      </a>
+      <p class="dl-date" data-dl="windows"></p>
+      <p class="small-note" data-i18n="apkNote">অ্যান্ড্রয়েড: APK সরাসরি ইনস্টল করুন · উইন্ডোজ: ZIP খুলে RasVibe.exe চালান</p>
       <div class="hero-links">
         <a class="btn btn-ghost" href="/movies"><svg viewBox="0 0 24 24"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V4z"/></svg><span data-i18n="moviesBtn">মুভির তালিকা</span></a>
         <a class="btn btn-ghost" href="/policy"><svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9z"/></svg><span data-i18n="policyBtn">নীতি · Policy</span></a>
@@ -253,7 +262,7 @@
     <div class="features">
       <div class="feat dev"><div class="ic"><svg viewBox="0 0 24 24"><path d="M17 1H7a2 2 0 00-2 2v18a2 2 0 002 2h10a2 2 0 002-2V3a2 2 0 00-2-2zm0 18H7V5h10z"/></svg></div><h3 data-i18n="d1t">অ্যান্ড্রয়েড মোবাইল</h3><p data-i18n="d1x">যেকোনো অ্যান্ড্রয়েড স্মার্টফোন ও ট্যাবলেটে</p><span class="badge on" data-i18n="avail">এখনই পাওয়া যাচ্ছে</span></div>
       <div class="feat dev"><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 00-2 2v12a2 2 0 002 2h5v2h8v-2h5a2 2 0 002-2V5a2 2 0 00-2-2zm0 14H3V5h18z"/></svg></div><h3 data-i18n="d2t">স্মার্ট টিভি</h3><p data-i18n="d2x">অ্যান্ড্রয়েড টিভি ও টিভি বক্সে, রিমোট দিয়েই চালানো যায়</p><span class="badge on" data-i18n="avail">এখনই পাওয়া যাচ্ছে</span></div>
-      <div class="feat dev later"><div class="ic"><svg viewBox="0 0 24 24"><path d="M20 18a2 2 0 002-2V6a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2H0v2h24v-2zM4 6h16v10H4z"/></svg></div><h3 data-i18n="d3t">কম্পিউটার / পিসি</h3><p data-i18n="d3x">কম্পিউটারের জন্য অ্যাপ তৈরি হচ্ছে</p><span class="badge soon" data-i18n="soon">শীঘ্রই আসছে</span></div>
+      <div class="feat dev"><div class="ic"><svg viewBox="0 0 24 24"><path d="M20 18a2 2 0 002-2V6a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2H0v2h24v-2zM4 6h16v10H4z"/></svg></div><h3 data-i18n="d3t">কম্পিউটার / পিসি</h3><p data-i18n="d3x">উইন্ডোজ ১০ ও ১১ কম্পিউটারে</p><span class="badge on" data-i18n="avail">এখনই পাওয়া যাচ্ছে</span></div>
       <div class="feat dev later"><div class="ic"><svg viewBox="0 0 24 24"><path d="M16.37 12.7c-.02-2.3 1.88-3.4 1.96-3.46a4.22 4.22 0 00-3.32-1.8c-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79a4.44 4.44 0 00-3.75 2.28c-1.6 2.78-.41 6.9 1.15 9.15.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74s1.78.74 2.99.72c1.24-.02 2.02-1.12 2.77-2.23a9.7 9.7 0 001.26-2.58 4 4 0 01-2.42-3.68zM14.1 5.94A3.98 3.98 0 0015.04 3a4.06 4.06 0 00-2.63 1.36 3.8 3.8 0 00-.96 2.82 3.36 3.36 0 002.65-1.24z"/></svg></div><h3 data-i18n="d4t">আইফোন</h3><p data-i18n="d4x">আইফোনের জন্য অ্যাপ তৈরি হচ্ছে</p><span class="badge soon" data-i18n="soon">শীঘ্রই আসছে</span></div>
     </div>
 
@@ -280,7 +289,7 @@
       <details><summary data-i18n="q2">RasVibe কি স্মার্ট টিভিতে চলে?</summary><p data-i18n="a2">হ্যাঁ। অ্যান্ড্রয়েড স্মার্ট টিভি ও অ্যান্ড্রয়েড টিভি বক্সে চলে, রিমোট দিয়েই পুরো অ্যাপ চালানো যায়।</p></details>
       <details><summary data-i18n="q3">কোন কোন অডিও ফরম্যাট চলে?</summary><p data-i18n="a3">Dolby Digital (AC-3), Dolby Digital Plus (E-AC-3), Dolby TrueHD, DTS ও DTS-HD সারাউন্ড অডিও, আর AAC, MP3, Opus, FLAC ও Vorbis।</p></details>
       <details><summary data-i18n="q4">ভিডিও কোয়ালিটি কত পর্যন্ত?</summary><p data-i18n="a4">ডিভাইস সাপোর্ট করলে 4K UHD পর্যন্ত। H.264, H.265 (HEVC), VP9 ও AV1 ভিডিও, আর HLS ও DASH স্ট্রিমিং চলে।</p></details>
-      <details><summary data-i18n="q5">আইফোন বা কম্পিউটারে কি চলবে?</summary><p data-i18n="a5">এখন অ্যান্ড্রয়েড মোবাইল ও অ্যান্ড্রয়েড টিভিতে চলে। কম্পিউটার ও আইফোনের অ্যাপ তৈরি হচ্ছে, শীঘ্রই আসছে।</p></details>
+      <details><summary data-i18n="q5">আইফোন বা কম্পিউটারে কি চলবে?</summary><p data-i18n="a5">অ্যান্ড্রয়েড মোবাইল, অ্যান্ড্রয়েড টিভি আর উইন্ডোজ কম্পিউটারে চলে। আইফোনের অ্যাপ তৈরি হচ্ছে, শীঘ্রই আসছে।</p></details>
     </div>
 
     <h2 class="sec-title" data-i18n="contactTitle">যোগাযোগ</h2>
@@ -383,8 +392,8 @@
   /* ---------- ভাষা / Language ---------- */
   var I18N = {
     bn: {
-      tagline: "মুভি, লাইভ টিভি আর লাইভ খেলা — সব এক অ্যাপে", free: "ফ্রি", dlMobile: "মোবাইল ভার্সন ডাউনলোড করুন", dlTv: "টিভি ভার্সন ডাউনলোড করুন", apkNote: "APK ফাইল · সরাসরি ইনস্টল করুন",
-      devTitle: "কোন কোন ডিভাইসে চলে", d1t: "অ্যান্ড্রয়েড মোবাইল", d1x: "যেকোনো অ্যান্ড্রয়েড স্মার্টফোন ও ট্যাবলেটে", d2t: "স্মার্ট টিভি", d2x: "অ্যান্ড্রয়েড টিভি ও টিভি বক্সে, রিমোট দিয়েই চালানো যায়", d3t: "কম্পিউটার / পিসি", d3x: "কম্পিউটারের জন্য অ্যাপ তৈরি হচ্ছে", d4t: "আইফোন", d4x: "আইফোনের জন্য অ্যাপ তৈরি হচ্ছে", avail: "এখনই পাওয়া যাচ্ছে", soon: "শীঘ্রই আসছে", tvMeta: "স্মার্ট টিভি",
+      tagline: "মুভি, লাইভ টিভি আর লাইভ খেলা — সব এক অ্যাপে", free: "ফ্রি", dlMobile: "মোবাইল ভার্সন ডাউনলোড করুন", dlTv: "টিভি ভার্সন ডাউনলোড করুন", dlWin: "উইন্ডোজ ভার্সন ডাউনলোড করুন", apkNote: "অ্যান্ড্রয়েড: APK সরাসরি ইনস্টল করুন · উইন্ডোজ: ZIP খুলে RasVibe.exe চালান", lastUpd: "সর্বশেষ আপডেট",
+      devTitle: "কোন কোন ডিভাইসে চলে", d1t: "অ্যান্ড্রয়েড মোবাইল", d1x: "যেকোনো অ্যান্ড্রয়েড স্মার্টফোন ও ট্যাবলেটে", d2t: "স্মার্ট টিভি", d2x: "অ্যান্ড্রয়েড টিভি ও টিভি বক্সে, রিমোট দিয়েই চালানো যায়", d3t: "কম্পিউটার / পিসি", d3x: "উইন্ডোজ ১০ ও ১১ কম্পিউটারে", d4t: "আইফোন", d4x: "আইফোনের জন্য অ্যাপ তৈরি হচ্ছে", avail: "এখনই পাওয়া যাচ্ছে", soon: "শীঘ্রই আসছে", tvMeta: "স্মার্ট টিভি",
       featTitle: "অ্যাপে যা যা পাবেন", howTitle: "কীভাবে ইনস্টল করবেন", contactTitle: "যোগাযোগ", version: "ভার্সন",
       f1t: "হাজারো মুভি ও সিরিজ", f1x: "বাংলা, হিন্দি, ইংরেজিসহ নতুন-পুরনো সব মুভি",
       f2t: "লাইভ টিভি চ্যানেল", f2x: "জনপ্রিয় চ্যানেলগুলো সরাসরি দেখুন",
@@ -420,7 +429,7 @@
       q4: "ভিডিও কোয়ালিটি কত পর্যন্ত?",
       a4: "ডিভাইস সাপোর্ট করলে 4K UHD পর্যন্ত। H.264, H.265 (HEVC), VP9 ও AV1 ভিডিও, আর HLS ও DASH স্ট্রিমিং চলে।",
       q5: "আইফোন বা কম্পিউটারে কি চলবে?",
-      a5: "এখন অ্যান্ড্রয়েড মোবাইল ও অ্যান্ড্রয়েড টিভিতে চলে। কম্পিউটার ও আইফোনের অ্যাপ তৈরি হচ্ছে, শীঘ্রই আসছে।",
+      a5: "অ্যান্ড্রয়েড মোবাইল, অ্যান্ড্রয়েড টিভি আর উইন্ডোজ কম্পিউটারে চলে। আইফোনের অ্যাপ তৈরি হচ্ছে, শীঘ্রই আসছে।",
       homeTitle: "RasVibe – ফ্রি মুভি, লাইভ টিভি ও লাইভ খেলার অ্যাপ",
       loading: "লোড হচ্ছে", exclusive: "RASVIBE EXCLUSIVE", watch: "RasVibe অ্যাপে দেখুন",
       notice: "এই মুভিটি দেখতে শুধুমাত্র আমাদের <b>RasVibe</b> অ্যাপ্লিকেশনে দেখতে পারবেন।",
@@ -434,8 +443,8 @@
       untitled: "RasVibe মুভি", pageTitle: "RasVibe – মুভি প্রিভিউ"
     },
     en: {
-      tagline: "Movies, live TV and live sports — all in one app", free: "Free", dlMobile: "Download Mobile version", dlTv: "Download TV version", apkNote: "APK file · install directly",
-      devTitle: "Supported devices", d1t: "Android phones", d1x: "Any Android smartphone or tablet", d2t: "Smart TV", d2x: "Android TV and TV boxes, fully remote-controlled", d3t: "Computer / PC", d3x: "A desktop app is in the works", d4t: "iPhone", d4x: "An iPhone app is in the works", avail: "Available now", soon: "Coming soon", tvMeta: "Smart TV",
+      tagline: "Movies, live TV and live sports — all in one app", free: "Free", dlMobile: "Download Mobile version", dlTv: "Download TV version", dlWin: "Download Windows version", apkNote: "Android: install the APK directly · Windows: unzip and run RasVibe.exe", lastUpd: "Last updated",
+      devTitle: "Supported devices", d1t: "Android phones", d1x: "Any Android smartphone or tablet", d2t: "Smart TV", d2x: "Android TV and TV boxes, fully remote-controlled", d3t: "Computer / PC", d3x: "Windows 10 and 11 computers", d4t: "iPhone", d4x: "An iPhone app is in the works", avail: "Available now", soon: "Coming soon", tvMeta: "Smart TV",
       featTitle: "What you get", howTitle: "How to install", contactTitle: "Contact", version: "Version",
       f1t: "Thousands of movies & series", f1x: "Bangla, Hindi, English — new and classic",
       f2t: "Live TV channels", f2x: "Watch popular channels live",
@@ -471,7 +480,7 @@
       q4: "What is the maximum video quality?",
       a4: "Up to 4K UHD if your device supports it. H.264, H.265 (HEVC), VP9 and AV1 video, with HLS and DASH streaming.",
       q5: "Will it work on iPhone or PC?",
-      a5: "Right now it runs on Android phones and Android TV. Apps for computers and iPhone are being built and are coming soon.",
+      a5: "It runs on Android phones, Android TV and Windows computers. An iPhone app is being built and is coming soon.",
       homeTitle: "RasVibe App – Free Movies, Live TV & Live Sports | APK Download for Android & Smart TV",
       loading: "Loading", exclusive: "RASVIBE EXCLUSIVE", watch: "Watch in RasVibe app",
       notice: "This movie can only be watched in our <b>RasVibe</b> app.",
@@ -703,6 +712,30 @@
   applyLang(lang);
 
   load();
+})();
+</script>
+<script>
+/* প্রতিটি ডাউনলোড বোতামের নিচে সর্বশেষ আপডেটের তারিখ (deploy-এর সময় তৈরি /downloads.json থেকে) */
+(function () {
+  var dates = null;
+  var LBL = { bn: "সর্বশেষ আপডেট", en: "Last updated" };
+  function show() {
+    if (!dates) return;
+    var l = document.documentElement.lang === "en" ? "en" : "bn";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-dl]"), function (el) {
+      var v = dates[el.getAttribute("data-dl")], d = v ? new Date(v) : null;
+      if (!d || isNaN(d)) { el.textContent = ""; return; }
+      var txt;
+      try { txt = d.toLocaleDateString(l === "en" ? "en-GB" : "bn-BD", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }); }
+      catch (e) { txt = d.toISOString().slice(0, 10); }
+      el.textContent = LBL[l] + ": " + txt;
+    });
+  }
+  fetch("/downloads.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { dates = j; show(); }).catch(function () {});
+  Array.prototype.forEach.call(document.querySelectorAll(".lang button"), function (b) {
+    b.addEventListener("click", function () { setTimeout(show, 0); });
+  });
 })();
 </script>
 <script>

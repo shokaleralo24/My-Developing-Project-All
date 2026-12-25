@@ -1,0 +1,321 @@
+<UserControl x:Class="RasVibe.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:RasVibe.Controls"
+             xmlns:h="clr-namespace:RasVibe.Helpers"
+             Background="{StaticResource Bg}">
+  <UserControl.Resources>
+    <!-- Poster button: no shadow (many cards), green ring on hover -->
+    <Style x:Key="PosterButton" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid x:Name="Root" Background="Transparent" RenderTransformOrigin="0.5,0.5">
+              <ContentPresenter/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Root" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="0.97" ScaleY="0.97"/></Setter.Value></Setter>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="PosterFrame" TargetType="Border">
+      <Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="Background" Value="#202B3C"/>
+      <Setter Property="BorderBrush" Value="#29354A"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+          <Setter Property="BorderBrush" Value="{StaticResource Focus}"/>
+          <Setter Property="BorderThickness" Value="2"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="TimerText" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding TimerColor}" Value="red"><Setter Property="Foreground" Value="{StaticResource Rose}"/></DataTrigger>
+        <DataTrigger Binding="{Binding TimerColor}" Value="orange"><Setter Property="Foreground" Value="{StaticResource Orange}"/></DataTrigger>
+        <DataTrigger Binding="{Binding TimerColor}" Value="green"><Setter Property="Foreground" Value="{StaticResource Emerald}"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- movie card, grid mode (.movie-card: 2:3 poster + title) -->
+    <DataTemplate x:Key="MovieGridTemplate">
+      <Button Style="{StaticResource PosterButton}" Margin="3,0,3,14" Click="Movie_Click" Tag="{Binding}" ToolTip="{Binding Title}">
+        <StackPanel>
+          <Border x:Name="Poster" Style="{StaticResource PosterFrame}"
+                  Height="{Binding ActualWidth, RelativeSource={RelativeSource Self}, Converter={StaticResource Mul}, ConverterParameter=1.5}">
+            <Grid>
+              <Border CornerRadius="8">
+                <Border.Background>
+                  <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Img, Converter={StaticResource UrlToImage}, ConverterParameter=300}"/>
+                </Border.Background>
+              </Border>
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="45*"/><RowDefinition Height="55*"/></Grid.RowDefinitions>
+                <Border Grid.Row="1" CornerRadius="0,0,8,8" Background="{StaticResource PosterShade}"/>
+              </Grid>
+              <Border Style="{StaticResource PlayIndicator}">
+                <TextBlock Text="&#x25B6;" FontSize="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
+              </Border>
+            </Grid>
+          </Border>
+          <TextBlock Text="{Binding Title}" Margin="2,6,2,0" FontSize="12.5" FontWeight="Bold" LineHeight="17"
+                     TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="35"/>
+        </StackPanel>
+      </Button>
+    </DataTemplate>
+
+    <!-- movie card, list mode -->
+    <DataTemplate x:Key="MovieListTemplate">
+      <Button Style="{StaticResource PosterButton}" Margin="3,0,3,10" Click="Movie_Click" Tag="{Binding}">
+        <Border Background="{StaticResource Card}" CornerRadius="10" BorderBrush="#29354A" BorderThickness="1" Padding="8">
+          <DockPanel>
+            <Border Style="{StaticResource PosterFrame}" Width="74" Height="111" DockPanel.Dock="Left">
+              <Border CornerRadius="8">
+                <Border.Background>
+                  <ImageBrush Stretch="UniformToFill" ImageSource="{Binding Img, Converter={StaticResource UrlToImage}, ConverterParameter=160}"/>
+                </Border.Background>
+              </Border>
+            </Border>
+            <StackPanel Margin="12,2,4,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="Bold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="40"/>
+              <TextBlock Text="{Binding Date}" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="0,6,0,0"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </Button>
+    </DataTemplate>
+
+    <ItemsPanelTemplate x:Key="MovieGridPanel">
+      <UniformGrid Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" VerticalAlignment="Top"/>
+    </ItemsPanelTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel x:Name="PageRoot" Margin="16,6,16,40">
+
+        <!-- ===== Top navigation bar (.rtv-bar) ===== -->
+        <DockPanel Margin="0,4,0,10">
+          <TextBlock DockPanel.Dock="Right" Text="RasVibe" FontSize="18" FontWeight="ExtraBold" Foreground="{StaticResource Emerald}" VerticalAlignment="Center"/>
+          <WrapPanel>
+            <Button Style="{StaticResource NavButton}" Click="Menu_Click" ToolTip="Menu">
+              <TextBlock><Run Text="&#x2630;" FontFamily="Segoe UI Symbol"/><Run Text=" Menu"/></TextBlock>
+            </Button>
+            <Button Style="{StaticResource NavButton}" Click="Search_Click" ToolTip="Search (Ctrl+F)">
+              <TextBlock><Run Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13"/><Run Text="  Search"/></TextBlock>
+            </Button>
+            <Button Style="{StaticResource NavButton}" Click="Nav_Click" Tag="favs">
+              <TextBlock><Run Text="&#x2605;" FontFamily="Segoe UI Symbol"/><Run Text=" Favorites"/></TextBlock>
+            </Button>
+            <Button Style="{StaticResource NavButton}" Click="Nav_Click" Tag="downloads">
+              <TextBlock><Run Text="&#x2B07;" FontFamily="Segoe UI Symbol"/><Run Text=" Downloads"/></TextBlock>
+            </Button>
+            <Button Style="{StaticResource NavButton}" Click="Nav_Click" Tag="settings">
+              <TextBlock><Run Text="&#x2699;" FontFamily="Segoe UI Symbol"/><Run Text=" Settings"/></TextBlock>
+            </Button>
+          </WrapPanel>
+        </DockPanel>
+
+        <!-- ===== MY LIVE EVENTS ===== -->
+        <StackPanel x:Name="LiveWrapper" Margin="0,0,0,15">
+          <c:SectionHeader x:Name="LiveHeader" Title="My Live Events" ShowLive="True"/>
+          <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" h:Ui.ForwardWheel="True" Margin="0,0,0,10">
+            <StackPanel x:Name="LiveChips" Orientation="Horizontal"/>
+          </ScrollViewer>
+          <ScrollViewer x:Name="LiveScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" h:Ui.ForwardWheel="True">
+            <ItemsControl x:Name="MatchesList" ItemsPanel="{StaticResource RowPanel}" Margin="0,5,0,10">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource CardButton}" Width="330" Height="100" Margin="0,0,12,8" Click="Match_Click" Tag="{Binding}"
+                          Background="{StaticResource MatchCardBg}" BorderBrush="{StaticResource GradientBorder}" BorderThickness="1.5">
+                    <Grid>
+                      <Grid Margin="8,6,8,6">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                        <TextBlock Text="{Binding EventTitle}" ToolTip="{Binding EventTitle}" Foreground="{StaticResource Sky}" FontSize="11.5" FontWeight="Bold"
+                                   HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="28,0,28,4"/>
+                        <Grid Grid.Row="1">
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="35*"/><ColumnDefinition Width="30*"/><ColumnDefinition Width="35*"/></Grid.ColumnDefinitions>
+                          <StackPanel VerticalAlignment="Center">
+                            <Grid Width="40" Height="40">
+                              <Ellipse Fill="White" Stroke="{StaticResource Sky}" StrokeThickness="1.5"/>
+                              <Ellipse Margin="1.5"><Ellipse.Fill><ImageBrush Stretch="UniformToFill" ImageSource="{Binding Team1Logo, Converter={StaticResource UrlToImage}, ConverterParameter=96}"/></Ellipse.Fill></Ellipse>
+                            </Grid>
+                            <TextBlock Text="{Binding Team1Title}" ToolTip="{Binding Team1Title}" FontSize="11.5" FontWeight="SemiBold" Foreground="#F8FAFC"
+                                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+                          </StackPanel>
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,2">
+                              <Ellipse Width="5" Height="5" Fill="{StaticResource Rose}" Margin="0,0,4,0" VerticalAlignment="Center"
+                                       Visibility="{Binding TimerDot, Converter={StaticResource BoolToVis}}"/>
+                              <TextBlock Text="{Binding TimerText}" Style="{StaticResource TimerText}" TextWrapping="Wrap" TextAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding StartTimeText}" FontSize="10" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding StartDateText}" FontSize="10" Foreground="{StaticResource SlateText}" HorizontalAlignment="Center"/>
+                          </StackPanel>
+                          <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                            <Grid Width="40" Height="40">
+                              <Ellipse Fill="White" Stroke="{StaticResource Sky}" StrokeThickness="1.5"/>
+                              <Ellipse Margin="1.5"><Ellipse.Fill><ImageBrush Stretch="UniformToFill" ImageSource="{Binding Team2Logo, Converter={StaticResource UrlToImage}, ConverterParameter=96}"/></Ellipse.Fill></Ellipse>
+                            </Grid>
+                            <TextBlock Text="{Binding Team2Title}" ToolTip="{Binding Team2Title}" FontSize="11.5" FontWeight="SemiBold" Foreground="#F8FAFC"
+                                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+                          </StackPanel>
+                        </Grid>
+                      </Grid>
+                      <!-- .hot-badge -->
+                      <Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="{StaticResource Rose}" CornerRadius="0,12,0,6" Padding="6,2"
+                              Visibility="{Binding IsHot, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="HOT &#x1F525;" FontSize="9.5" FontWeight="Bold"/>
+                      </Border>
+                      <Border Style="{StaticResource PlayIndicator}">
+                        <TextBlock Text="&#x25B6;" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                      </Border>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <TextBlock x:Name="LiveStatus" Foreground="{StaticResource Sub}" FontSize="12.5" Margin="10,0,0,6" Visibility="Collapsed"/>
+        </StackPanel>
+
+        <!-- ===== POPULAR LIVE EVENTS (AUTO) ===== -->
+        <StackPanel Margin="0,0,0,15">
+          <c:SectionHeader x:Name="LfeHeader" Title="popular Live Events (Auto)" ShowLive="True"/>
+          <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" h:Ui.ForwardWheel="True" Margin="0,0,0,10">
+            <StackPanel x:Name="LfeChips" Orientation="Horizontal"/>
+          </ScrollViewer>
+          <ScrollViewer x:Name="LfeScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" h:Ui.ForwardWheel="True">
+            <ItemsControl x:Name="EventsList" ItemsPanel="{StaticResource RowPanel}" Margin="0,5,0,10">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource CardButton}" Width="230" Height="100" Margin="0,0,12,8" Click="Event_Click" Tag="{Binding}" ToolTip="{Binding Name}"
+                          Background="#21262D" BorderBrush="#2D4263" BorderThickness="1.5">
+                    <Grid>
+                      <Border CornerRadius="13" Margin="1">
+                        <Border.Background><ImageBrush Stretch="UniformToFill" ImageSource="{Binding Logo, Converter={StaticResource UrlToImage}, ConverterParameter=320}"/></Border.Background>
+                      </Border>
+                      <!-- round source logo, top-left -->
+                      <Grid Width="20" Height="20" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6">
+                        <Ellipse Fill="White" Stroke="#4DFFFFFF" StrokeThickness="0.5"/>
+                        <Ellipse><Ellipse.Fill><ImageBrush Stretch="UniformToFill" ImageSource="{Binding SiteIcon, Converter={StaticResource UrlToImage}, ConverterParameter=64}"/></Ellipse.Fill></Ellipse>
+                      </Grid>
+                      <!-- .lfe-card-title -->
+                      <Border VerticalAlignment="Bottom" Margin="1" Background="#8C0D1117" BorderBrush="#26FFFFFF" BorderThickness="0,1,0,0" CornerRadius="0,0,13,13" Padding="7,3">
+                        <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                      </Border>
+                      <Border Style="{StaticResource PlayIndicator}">
+                        <TextBlock Text="&#x25B6;" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                      </Border>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <TextBlock x:Name="LfeStatus" Text="Loading live events..." Foreground="{StaticResource Sub}" FontSize="12.5" Margin="10,0,0,6"/>
+        </StackPanel>
+
+        <!-- ===== CATEGORIES ===== -->
+        <c:SectionHeader x:Name="CatHeader" Title="Categories" ShowLive="False" Margin="0,4,0,2"/>
+        <ScrollViewer x:Name="CatScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" h:Ui.ForwardWheel="True">
+          <ItemsControl x:Name="CategoriesList" ItemsPanel="{StaticResource RowPanel}" Margin="0,5,0,15">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Style="{StaticResource CardButton}" Width="190" Height="54" Margin="0,0,12,8" Click="Source_Click" Tag="{Binding}" ToolTip="{Binding Name}"
+                        Background="{StaticResource Panel}" BorderBrush="{StaticResource Emerald}" BorderThickness="2" h:Ui.CornerRadius="15" Padding="10,0">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Grid Width="34" Height="34">
+                      <Ellipse Fill="White"/>
+                      <Ellipse><Ellipse.Fill><ImageBrush Stretch="UniformToFill" ImageSource="{Binding Logo, Converter={StaticResource UrlToImage}, ConverterParameter=96}"/></Ellipse.Fill></Ellipse>
+                    </Grid>
+                    <TextBlock Text="{Binding Name}" Margin="10,0,0,0" FontSize="13" FontWeight="ExtraBold" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" MaxWidth="118"/>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <!-- ===== LIVE TV CHANNELS ===== -->
+        <StackPanel Margin="0,0,0,15">
+          <c:SectionHeader x:Name="LtvHeader" Title="Live TV Channels" ShowLive="True"/>
+          <ScrollViewer x:Name="LtvScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" h:Ui.ForwardWheel="True">
+            <ItemsControl x:Name="ChannelsList" ItemsPanel="{StaticResource RowPanel}" Margin="0,5,0,10">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource CardButton}" Width="128" Height="80" Margin="0,0,10,8" Click="Channel_Click" Tag="{Binding}" ToolTip="{Binding Name}"
+                          Background="White" BorderBrush="{StaticResource GradientBorder}" BorderThickness="1.5" h:Ui.CornerRadius="12">
+                    <Grid>
+                      <Image Margin="5" Stretch="Uniform" Source="{Binding Logo, Converter={StaticResource UrlToImage}, ConverterParameter=240}"/>
+                      <Border Style="{StaticResource PlayIndicator}" Width="32" Height="32" CornerRadius="16">
+                        <TextBlock Text="&#x25B6;" FontSize="13" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                      </Border>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+
+        <!-- ===== POPULAR COLLECTION (movies) ===== -->
+        <DockPanel Margin="0,5,0,14" MinHeight="40">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <RadioButton x:Name="GridBtn" Style="{StaticResource ViewIconRadio}" GroupName="MovieView" IsChecked="True" Content="&#xE80A;" ToolTip="Grid View" Checked="MovieView_Changed"/>
+            <RadioButton x:Name="ListBtn" Style="{StaticResource ViewIconRadio}" GroupName="MovieView" Content="&#xE8FD;" ToolTip="List View" Checked="MovieView_Changed"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
+            <TextBlock Text="Popular Collection" FontSize="17" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+            <Border Margin="8,0,0,0" MinWidth="24" Height="24" Padding="7,0" CornerRadius="12" Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource SurfaceLine}" BorderThickness="1" VerticalAlignment="Center">
+              <TextBlock x:Name="MovieCount" Text="0" Foreground="{StaticResource Green}" FontSize="12" FontWeight="ExtraBold"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+          </StackPanel>
+        </DockPanel>
+
+        <ItemsControl x:Name="MoviesList" ItemsPanel="{StaticResource MovieGridPanel}" ItemTemplate="{StaticResource MovieGridTemplate}" Tag="6"/>
+        <StackPanel x:Name="MoviesLoading" HorizontalAlignment="Center" Margin="0,40">
+          <c:Spinner/>
+          <TextBlock Text="Loading movies..." Foreground="{StaticResource Muted}" Margin="0,12,0,0" HorizontalAlignment="Center"/>
+        </StackPanel>
+        <Button x:Name="LoadMoreButton" Style="{StaticResource PillButton}" Content="আরও মুভি দেখুন" HorizontalAlignment="Center"
+                Margin="0,16,0,0" Click="LoadMore_Click" Visibility="Collapsed"/>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- ===== Search bar (top, like the old app) ===== -->
+    <Border x:Name="SearchBar" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,12,0,0"
+            Width="720" MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Grid}}"
+            Background="{StaticResource MenuCard}" BorderBrush="{StaticResource Sky}" BorderThickness="2" CornerRadius="14" Padding="14,4,6,4">
+      <Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="14" Direction="270" Opacity="0.5"/></Border.Effect>
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Left" Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+        <Button DockPanel.Dock="Right" Style="{StaticResource TitleBarButton}" Width="36" Content="&#xE711;" FontSize="12" Click="SearchClose_Click" ToolTip="Close (Esc)"/>
+        <TextBox x:Name="SearchBox" Margin="10,0" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Text}" CaretBrush="{StaticResource Text}"
+                 FontSize="17" Padding="0,8" VerticalContentAlignment="Center" TextChanged="SearchBox_TextChanged" KeyDown="SearchBox_KeyDown"/>
+      </DockPanel>
+    </Border>
+
+    <!-- ===== Loading overlay (#loader-container) ===== -->
+    <Border x:Name="Loading" Background="#F20D1117" Visibility="Collapsed">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <c:Spinner HorizontalAlignment="Center"/>
+        <TextBlock x:Name="LoadingText" Text="" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

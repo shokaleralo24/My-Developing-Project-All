@@ -27,6 +27,8 @@ jobs:
       SITE_WORKER: ${{ vars.CF_SITE_WORKER || 'rasvibe' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # ডাউনলোড ফাইলের শেষ আপডেটের তারিখ git থেকে নেওয়া হয়
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -36,6 +38,12 @@ jobs:
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::CLOUDFLARE_ACCOUNT_ID নেই"; exit 1; }
           for f in site/*; do s=$(stat -c%s "$f"); [ "$s" -le 26214400 ] || { echo "::error::$f 25 MB-এর বেশি (Cloudflare-এর সীমা)"; exit 1; }; done
           ls -la site
+      - name: Download dates (বোতামের নিচের "সর্বশেষ আপডেট")
+        run: |
+          d() { git log -1 --format=%cI -- "$1"; }
+          printf '{"mobile":"%s","tv":"%s","windows":"%s"}\n' \
+            "$(d 'site/RasVibe Mobile.apk')" "$(d 'site/RasVibe TV.apk')" "$(d 'site/windows.json')" > site/downloads.json
+          cat site/downloads.json
       - name: Build movie list (ভিডিওর লিংক ছাড়া)
         run: python3 scripts/build_movies.py
       - name: Deploy site/ + worker-site/ to Cloudflare Worker
