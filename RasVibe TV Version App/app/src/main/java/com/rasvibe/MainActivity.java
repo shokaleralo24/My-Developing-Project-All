@@ -389,6 +389,8 @@ public class MainActivity extends ComponentActivity {
     private boolean isSearchOpen = false;
     private LinearLayout inputScroll;
     private WebView eventWebView;
+    /** Android TV Home: native views (no WebView). The old eventWebView stays hidden and empty. */
+    private TvHomeView tvHomeView;
     private WebView playlistWebView;
     private FrameLayout webContentContainer;
     private volatile String cachedPlaylistTemplate = null;
@@ -760,17 +762,9 @@ public class MainActivity extends ComponentActivity {
                             playerContainer.setVisibility(View.GONE);
                             updatePipParams();
                             hideEpisodeButtons();
-                        } else if (isTelevision() && eventWebView != null && eventWebView.getVisibility() == View.VISIBLE) {
-                            // Android TV page: it first closes its popup / returns to its Home view; exit only from Home
-                            try {
-                                eventWebView.evaluateJavascript(
-                                        "(window.tvHandleBack && window.tvHandleBack()) ? 'yes' : 'no'",
-                                        result -> {
-                                            if (result == null || !result.contains("yes")) handleRootBackExit();
-                                        });
-                            } catch (Throwable t) {
-                                handleRootBackExit();
-                            }
+                        } else if (tvHomeView != null && isHomeShowing()) {
+                            // TV Home: Back first closes its page (playlist, movies...) / goes up; exit only from Home
+                            if (!tvHomeView.handleBack()) handleRootBackExit();
                         } else {
                             handleRootBackExit();
                         }
@@ -796,6 +790,21 @@ public class MainActivity extends ComponentActivity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // TV Home (native): if nothing has the remote's focus, give it to the Home page
+        if (tvHomeView != null && isHomeShowing() && event.getAction() == KeyEvent.ACTION_DOWN
+                && tvTopNativePage() == null
+                && (sideMenuOverlay == null || sideMenuOverlay.getVisibility() != View.VISIBLE)
+                && !(playerContainer != null && playerContainer.getVisibility() == View.VISIBLE && fullscreen)) {
+            int hk = event.getKeyCode();
+            if (hk == KeyEvent.KEYCODE_DPAD_UP || hk == KeyEvent.KEYCODE_DPAD_DOWN || hk == KeyEvent.KEYCODE_DPAD_LEFT
+                    || hk == KeyEvent.KEYCODE_DPAD_RIGHT || hk == KeyEvent.KEYCODE_DPAD_CENTER || hk == KeyEvent.KEYCODE_ENTER) {
+                View hf = getCurrentFocus();
+                if (hf == null || !hf.isShown()) {
+                    tvHomeView.focusHome();
+                    return true;
+                }
+            }
+        }
         // Android TV side menu: the remote must move between the menu buttons, never stay on the page behind it
         if (isTelevision() && sideMenuOverlay != null && sideMenuDrawer != null
                 && sideMenuOverlay.getVisibility() == View.VISIBLE) {
@@ -1314,6 +1323,11 @@ public class MainActivity extends ComponentActivity {
         playlistWebView.addJavascriptInterface(bridge, "AppInventor");
         webContentContainer.addView(playlistWebView, new FrameLayout.LayoutParams(-1, -1));
 
+        // Native TV Home (replaces the HTML page). Every start reads Firebase and all its links again.
+        eventWebView.setVisibility(View.GONE);
+        tvHomeView = new TvHomeView(this, new TvHomeHost());
+        webContentContainer.addView(tvHomeView, new FrameLayout.LayoutParams(-1, -1));
+
         buildDownloadPage(webContentContainer);
         buildFavoritePage(webContentContainer);
         buildWatchHistoryPage(webContentContainer);
@@ -1324,28 +1338,12 @@ public class MainActivity extends ComponentActivity {
 
         inputScroll.addView(webContentContainer, webContainerParams);
 
-        // Instantly load cached EventCode.html from local storage if available
-        String cachedHtml = loadHtmlFromLocal(CACHED_EVENT_HTML_FILE);
-        if (isOldTvPage(cachedHtml)) cachedHtml = null;
-        if (cachedHtml != null && !cachedHtml.trim().isEmpty()) {
-            isEventHtmlLoaded = true;
-            if (homeLoadingView != null) homeLoadingView.setVisibility(View.GONE);
-            eventWebView.loadDataWithBaseURL(
-                    AppConfig.getBaseUrl(this),
-                    tvHtml(cachedHtml),
-                    "text/html",
-                    "UTF-8",
-                    null
-            );
-        } else {
-            if (homeLoadingView != null) homeLoadingView.setVisibility(View.VISIBLE);
-        }
-
-        // Also check if cached Playlist template exists
-        String cachedPlaylist = loadHtmlFromLocal(CACHED_PLAYLIST_HTML_FILE);
-        if (cachedPlaylist != null && !cachedPlaylist.trim().isEmpty() && !isOldTvPage(cachedPlaylist)) {
-            cachedPlaylistTemplate = cachedPlaylist;
-        }
+        // No saved copy of the Home is used any more: old saved pages are removed, data is always fresh.
+        try {
+            new File(getFilesDir(), CACHED_EVENT_HTML_FILE).delete();
+            new File(getFilesDir(), CACHED_PLAYLIST_HTML_FILE).delete();
+        } catch (Exception ignored) {}
+        if (homeLoadingView != null) homeLoadingView.setVisibility(View.GONE);
 
         // Fetch and update templates in background during splash screen
         preloadHtmlTemplates();
@@ -3886,7 +3884,7 @@ private void buildCustomControls() {
         }
         AppUpdateManager.onResume(this);
         RasStats.onForeground(this, isTelevision());
-        if (isTelevision()) { ensureTvRemoteSoon(eventWebView); ensureTvRemoteSoon(playlistWebView); startTvLayerWatchdog(); }
+        if (isTelevision()) { if (tvHomeView == null) ensureTvRemoteSoon(eventWebView); ensureTvRemoteSoon(playlistWebView); startTvLayerWatchdog(); }
         onResumeFloatingOverlay();
         refreshControlsVisibility();
         if (fullscreen && !isInPipMode()) {
@@ -6182,9 +6180,9 @@ private void buildCustomControls() {
                 .withEndAction(() -> {
                     sideMenuOverlay.setVisibility(View.GONE);
                     // TV: give the remote back to the page if nothing else took it
-                    if (isTelevision() && eventWebView != null && eventWebView.getVisibility() == View.VISIBLE) {
+                    if (isTelevision() && isHomeShowing()) {
                         View f = getCurrentFocus();
-                        if (f == null || isInside(f, sideMenuOverlay)) eventWebView.requestFocus();
+                        if (f == null || isInside(f, sideMenuOverlay)) focusHome();
                     }
                 })
                 .start();
@@ -6985,7 +6983,7 @@ private void buildCustomControls() {
         if ("TV_KEYBOARD".equals(clean)) {
             runOnUiThread(() -> {
                 if (eventWebView == null) return;
-                eventWebView.requestFocus();
+                focusHome();
                 InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                 if (imm != null) imm.showSoftInput(eventWebView, InputMethodManager.SHOW_IMPLICIT);
             });
@@ -7106,7 +7104,7 @@ private void buildCustomControls() {
                     updatePipParams();
                 }
             }
-            loadPlaylistHtml(targetUrl);
+            openNativePlaylist(targetUrl);
             return;
         }
 
@@ -7262,7 +7260,7 @@ private void buildCustomControls() {
                     updatePipParams();
                 }
             }
-            loadPlaylistHtml(targetUrl);
+            openNativePlaylist(targetUrl);
             return;
         }
 
@@ -7370,9 +7368,6 @@ private void buildCustomControls() {
         if (isPlaylistViewActive && playlistWebView != null) {
             playlistWebView.reload();
         } else {
-            if (eventWebView != null) {
-                eventWebView.reload();
-            }
             preloadHtmlTemplates();
         }
     }
@@ -7642,7 +7637,7 @@ private void buildCustomControls() {
         @Override
         public void run() {
             if (!isActivityAlive() || !isTelevision()) return;
-            if (eventWebView != null && eventWebView.getVisibility() == View.VISIBLE) ensureTvRemote(eventWebView);
+            if (tvHomeView == null && isHomeShowing()) ensureTvRemote(eventWebView);
             if (playlistWebView != null && playlistWebView.getVisibility() == View.VISIBLE) ensureTvRemote(playlistWebView);
             handler.removeCallbacks(this);
             handler.postDelayed(this, 3000);
@@ -7755,7 +7750,7 @@ private void buildCustomControls() {
             inputScroll.setVisibility(View.VISIBLE);
         }
         if (downloadPageOverlay != null) downloadPageOverlay.setVisibility(View.GONE);
-        if (eventWebView != null) eventWebView.setVisibility(View.GONE);
+        if (eventWebView != null) setHomeVisibility(View.GONE);
         if (playlistWebView != null) playlistWebView.setVisibility(View.GONE);
 
         refreshFavoritePage();
@@ -7791,7 +7786,8 @@ private void buildCustomControls() {
             playlistWebView.setVisibility(isPlaylistViewActive ? View.VISIBLE : View.GONE);
         }
         if (eventWebView != null) {
-            eventWebView.setVisibility(isPlaylistViewActive ? View.GONE : View.VISIBLE);
+            setHomeVisibility(isPlaylistViewActive ? View.GONE : View.VISIBLE);
+            if (tvHomeView != null && !isPlaylistViewActive) handler.post(this::focusHome);
         }
     }
 
@@ -9242,6 +9238,12 @@ private void buildCustomControls() {
     }
 
     private void showTvSearchBar() {
+        if (tvHomeView != null) {
+            if (isPlaylistViewActive) closePlaylistTab();
+            setHomeVisibility(View.VISIBLE);
+            tvHomeView.openSearch();
+            return;
+        }
         buildTvSearchBar();
         if (tvSearchBar == null || tvSearchInput == null) return;
         if (isPlaylistViewActive) closePlaylistTab();
@@ -9270,7 +9272,7 @@ private void buildCustomControls() {
         hideTvKeyboard();
         setTvSearchTyping(false);
         if (eventWebView != null) {
-            eventWebView.requestFocus();
+            focusHome();
             evalOnTvPage("window.rtvSearchDone && window.rtvSearchDone();");
         }
     }
@@ -9292,16 +9294,16 @@ private void buildCustomControls() {
             filterWebView("");
             evalOnTvPage("window.rtvSetSearch && window.rtvSetSearch('');");
         }
-        if (eventWebView != null && eventWebView.getVisibility() == View.VISIBLE) eventWebView.requestFocus();
+        if (isHomeShowing()) focusHome();
     }
 
     /** TV: back on the page after the video; nothing may pop the keyboard up. */
     private void tvReturnToPageWithoutKeyboard() {
         setTvSearchTyping(false);
         hideTvKeyboard();
-        if (eventWebView != null && eventWebView.getVisibility() == View.VISIBLE) {
+        if (isHomeShowing()) {
             evalOnTvPage("window.rtvNoKeyboard && window.rtvNoKeyboard();");
-            eventWebView.requestFocus();
+            focusHome();
         }
         handler.postDelayed(this::hideTvKeyboard, 300);
     }
@@ -9319,7 +9321,7 @@ private void buildCustomControls() {
         if (eventWebView != null) {
             String q = tvSearchQuery.replace("\\", "\\\\").replace("'", "\\'");
             evalOnTvPage("window.rtvSetSearch && window.rtvSetSearch('" + q + "');");
-            eventWebView.requestFocus();
+            focusHome();
         }
     }
 
@@ -9377,74 +9379,68 @@ private void buildCustomControls() {
 
     private void preloadHtmlTemplates() {
         isPlaylistViewActive = false;
+        // Home data: read fresh from Firebase and every linked list (nothing is saved)
+        if (tvHomeView != null) tvHomeView.load();
         htmlLoadThread = new Thread(() -> {
             OkHttpClient client = new OkHttpClient.Builder()
                     .connectTimeout(8, TimeUnit.SECONDS)
                     .readTimeout(12, TimeUnit.SECONDS)
                     .build();
-
-            // Sync dynamic remote URLs from Firebase Realtime Database
+            // App links / version info from Firebase and the update check
             AppConfig.syncFromFirebase(MainActivity.this, client);
             AppUpdateManager.checkForUpdate(MainActivity.this);
-
-            final String eventHtmlUrl = AppConfig.getHomeUiUrl(MainActivity.this);
-            final String playlistHtmlUrl = AppConfig.getPlaylistUrl(MainActivity.this);
-            final String contentBaseUrl = AppConfig.getBaseUrl(MainActivity.this);
-
-            // 1. Fetch EventCode.html / Home UI
-            try {
-                Request request = new Request.Builder().url(eventHtmlUrl).build();
-                try (Response response = client.newCall(request).execute()) {
-                    if (response.isSuccessful() && response.body() != null) {
-                        final String eventHtml = response.body().string();
-                        saveHtmlToLocal(CACHED_EVENT_HTML_FILE, eventHtml);
-                        runOnUiThread(() -> {
-                            if (eventWebView != null && !isFinishing()) {
-                                if (!isEventHtmlLoaded || !isSplashDismissed) {
-                                    isEventHtmlLoaded = true;
-                                    eventWebView.loadDataWithBaseURL(
-                                            contentBaseUrl,
-                                            tvHtml(eventHtml),
-                                            "text/html",
-                                            "UTF-8",
-                                            null
-                                    );
-                                }
-                                hideHomeLoadingView();
-                                onHtmlContentLoaded();
-                            }
-                        });
-                    }
-                }
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    if (!isEventHtmlLoaded && eventWebView != null && !isFinishing()) {
-                        eventWebView.loadDataWithBaseURL(
-                                contentBaseUrl,
-                                getErrorHtml("Could not load content: " + e.getMessage()),
-                                "text/html",
-                                "UTF-8",
-                                null
-                        );
-                    }
-                    dismissSplashScreen();
-                });
-            }
-
-            // 2. Fetch Playlist.html template in background and save to local storage
-            try {
-                Request plRequest = new Request.Builder().url(playlistHtmlUrl).build();
-                try (Response plResp = client.newCall(plRequest).execute()) {
-                    if (plResp.isSuccessful() && plResp.body() != null) {
-                        final String plHtml = plResp.body().string();
-                        cachedPlaylistTemplate = plHtml;
-                        saveHtmlToLocal(CACHED_PLAYLIST_HTML_FILE, plHtml);
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-        }, "templates-preloader");
+        }, "app-config-sync");
         htmlLoadThread.start();
+    }
+
+    /** Playlist> links open the native playlist page of the TV Home. */
+    private void openNativePlaylist(String targetUrl) {
+        if (tvHomeView == null) { loadPlaylistHtml(targetUrl); return; }
+        if (fullscreen) toggleFullscreen();
+        if (playerContainer != null && (player == null || !player.isPlaying())) {
+            playerContainer.setVisibility(View.GONE);
+            updatePipParams();
+        }
+        hideFavoritePage();
+        if (downloadPageOverlay != null) downloadPageOverlay.setVisibility(View.GONE);
+        setHomeVisibility(View.VISIBLE);
+        tvHomeView.openPlaylist(targetUrl, "Playlist");
+    }
+
+    private boolean isHomeShowing() {
+        return tvHomeView != null ? tvHomeView.getVisibility() == View.VISIBLE
+                : (eventWebView != null && eventWebView.getVisibility() == View.VISIBLE);
+    }
+
+    private void setHomeVisibility(int visibility) {
+        if (tvHomeView != null) {
+            if (eventWebView != null) eventWebView.setVisibility(View.GONE);
+            tvHomeView.setVisibility(visibility);
+        } else if (eventWebView != null) {
+            eventWebView.setVisibility(visibility);
+        }
+    }
+
+    private void focusHome() {
+        if (tvHomeView != null) tvHomeView.focusHome();
+        else if (eventWebView != null) eventWebView.requestFocus();
+    }
+
+    /** What the native TV Home asks the app to do. */
+    private class TvHomeHost implements TvHomeView.Host {
+        @Override public void play(String payload) { handleWebViewData(payload); }
+        @Override public void openSettings() { showSettingsPage(); }
+        @Override public void openMenu() { openSideMenu(); }
+        @Override public void openFavorites() { showFavoritePage(); }
+        @Override public void openDownloads() { showDownloadPage(); }
+        @Override public String favoritesJson() {
+            return getSharedPreferences(PREFS_FAVORITES, MODE_PRIVATE).getString(KEY_FAVORITES_DATA, "[]");
+        }
+        @Override public void saveFavorites(String json) { saveFavoritesFromWeb(json); }
+        @Override public void download(String json) { startTvDownload(json); }
+        @Override public void toast(String msg) { MainActivity.this.toast(msg); }
+        @Override public void onHomeReady() { hideHomeLoadingView(); onHtmlContentLoaded(); }
+        @Override public void onHomeFailed() { dismissSplashScreen(); }
     }
 
     private void loadPlaylistHtml(final String targetUrl) {
@@ -9506,7 +9502,7 @@ private void buildCustomControls() {
         }
         if (nativeFetch) fetchPlaylistForPage(targetUrl, ++playlistFetchToken);
         isPlaylistViewActive = true;
-        eventWebView.setVisibility(View.GONE);
+        setHomeVisibility(View.GONE);
         playlistWebView.setVisibility(View.VISIBLE);
         playlistWebView.loadDataWithBaseURL(
                 AppConfig.getBaseUrl(this),
@@ -9574,7 +9570,7 @@ private void buildCustomControls() {
             playlistWebView.setVisibility(View.GONE);
         }
         if (eventWebView != null) {
-            eventWebView.setVisibility(View.VISIBLE);
+            setHomeVisibility(View.VISIBLE);
         }
         setStatus("Ready");
     }
@@ -10741,7 +10737,7 @@ private void buildCustomControls() {
         if (inputScroll != null) {
             inputScroll.setVisibility(View.VISIBLE);
         }
-        if (eventWebView != null) eventWebView.setVisibility(View.GONE);
+        if (eventWebView != null) setHomeVisibility(View.GONE);
         if (playlistWebView != null) playlistWebView.setVisibility(View.GONE);
         lastTvDownloadSignature = null;
         refreshDownloadPage();
@@ -10761,7 +10757,8 @@ private void buildCustomControls() {
             playlistWebView.setVisibility(isPlaylistViewActive ? View.VISIBLE : View.GONE);
         }
         if (eventWebView != null) {
-            eventWebView.setVisibility(isPlaylistViewActive ? View.GONE : View.VISIBLE);
+            setHomeVisibility(isPlaylistViewActive ? View.GONE : View.VISIBLE);
+            if (tvHomeView != null && !isPlaylistViewActive) handler.post(this::focusHome);
         }
     }
 
@@ -11783,6 +11780,7 @@ private void buildCustomControls() {
     }
 
     private boolean isHomeReadyForDeepLink() {
+        if (tvHomeView != null) return isSplashDismissed && tvHomeView.moviesReady();
         return eventWebView != null
                 && isSplashDismissed
                 && (homeLoadingView == null || homeLoadingView.getVisibility() != View.VISIBLE);
@@ -11800,6 +11798,13 @@ private void buildCustomControls() {
 
         if (!isHomeReadyForDeepLink()) {
             handler.postDelayed(deepLinkDeliverRunnable, 700);
+            return;
+        }
+        if (tvHomeView != null) {
+            pendingDeepLinkMovieId = null;
+            if (!tvHomeView.playMovieById(id)) {
+                Toast.makeText(this, "Could not open the shared movie", Toast.LENGTH_SHORT).show();
+            }
             return;
         }
 

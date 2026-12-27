@@ -127,3 +127,17 @@ GitHub Secrets (repo Settings > Secrets and variables > Actions):
 - Side menu-র title-এর বাম পাশে hide আইকন (ic_side_menu_hide) যোগ; চাপলে menu বন্ধ
 - ভিডিও লিংক না চললে player-এর মাঝখানের card-এ "ভিডিও লিংক চলছে না" দেখায়
 - পরীক্ষা বাকি: এই পরিবর্তনগুলো ফোনে এখনো যাচাই হয়নি
+
+=== Native TV Home (no WebView) ===
+- The Home is now Android views: TvHomeView.java (screens), TvData.java (Firebase + lists), TvImageLoader.java (pictures).
+- Look follows "RasVibe TV UI.html" (left menu, Featured banner, cards with white border + blue glow on focus).
+  My Live Events and Popular Live Events (Auto) copy the sections of "RasVibe Home UI.html"
+  (green title + LIVE pill, filter chips, match cards with team logos, countdown, HOT badge; same sort/expiry rules).
+- Every app start reads Firebase "App Data" and every linked list again. No HTML, list or link is saved.
+  My Live Event / Movie List: all "Link 1", "Link 2"... are read and joined in number order.
+  Auto Live Event / Category / Live TV Channels: name -> Link, Logo, Order (sorted by Order).
+  Any new bucket under App Data with Link/Logo/Order children appears as an extra row and in Playlists.
+  A link that fails shows nothing (no old data); if Firebase itself fails the Home shows Retry.
+- Only pictures are kept on disk (cache/tv_images, up to 150 MB).
+- Cards send the same payloads the HTML page sent, to handleWebViewData(); player, capture, ClearKey and headers unchanged.
+- Hold OK or press Menu on a movie/channel: Favorites and Download.
